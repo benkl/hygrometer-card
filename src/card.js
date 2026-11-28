@@ -15,7 +15,7 @@ import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.3.0";
+export const VERSION = "1.3.1";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;

@@ -9,7 +9,7 @@ ha-card {
   display: block;
   padding: var(--bk-inset-y) var(--bk-inset-x);
   container-type: inline-size;
-  overflow: hidden;
+  /* no overflow: hidden here: themes draw rim lights on the card border (::after at inset -1px) */
 }
 .title {
   padding: 0 0 var(--bk-space-2);

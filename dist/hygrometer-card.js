@@ -504,7 +504,7 @@ ha-card {
   display: block;
   padding: var(--bk-inset-y) var(--bk-inset-x);
   container-type: inline-size;
-  overflow: hidden;
+  /* no overflow: hidden here: themes draw rim lights on the card border (::after at inset -1px) */
 }
 .title {
   padding: 0 0 var(--bk-space-2);
@@ -826,7 +826,7 @@ ha-card {
 `;
 
 // src/card.js
-var VERSION = "1.3.0";
+var VERSION = "1.3.1";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
