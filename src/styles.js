@@ -4,12 +4,12 @@ export const styles = `
 }
 ha-card {
   display: block;
-  padding: 8px 16px;
+  padding: 10px 16px;
   container-type: inline-size;
   overflow: hidden;
 }
 .title {
-  padding: 6px 0 4px;
+  padding: 4px 0 6px;
   font-size: 14px;
   font-weight: 500;
   color: var(--primary-text-color);
@@ -21,37 +21,70 @@ ha-card {
   color: var(--secondary-text-color);
 }
 
+/* rows layout ------------------------------------------------------------- */
 .row {
   display: grid;
   align-items: center;
-  column-gap: 14px;
-  height: 44px;
+  column-gap: 16px;
+  height: 48px;
 }
 .row + .row {
-  border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+  margin-top: 6px;
 }
 .label {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  font-size: 13px;
-  line-height: 1.2;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
   color: var(--primary-text-color);
+  --mdc-icon-size: 20px;
+}
+.names {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
 }
 .name,
+.sub,
 .when {
-  display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.when {
+.name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary-text-color);
+}
+.sub {
+  font-size: 12px;
+  color: var(--secondary-text-color);
+}
+.sub:empty {
+  display: none;
+}
+.names .when {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
   opacity: 0;
+  font-size: 13px;
   color: var(--secondary-text-color);
   font-variant-numeric: tabular-nums;
 }
-.row.hover .name {
+.row.hover .name,
+.row.hover .sub {
   opacity: 0;
 }
 .row.hover .when {
@@ -63,7 +96,7 @@ ha-card {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   height: 100%;
   cursor: pointer;
@@ -82,17 +115,19 @@ ha-card {
 }
 .value {
   flex: none;
-  min-width: 3.4em;
-  font-size: 15px;
+  min-width: 3.3em;
+  font-size: 16px;
   font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--primary-text-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .value small {
-  margin-left: 1px;
+  margin-left: 2px;
   font-size: 11px;
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--secondary-text-color);
 }
 .value.off b {
@@ -102,14 +137,17 @@ ha-card {
 .spark {
   flex: 1;
   min-width: 0;
-  height: 26px;
+  height: 28px;
   overflow: visible;
   touch-action: pan-y;
 }
-.area {
-  fill: var(--c);
-  fill-opacity: 0.14;
-  stroke: none;
+.stop0 {
+  stop-color: var(--c);
+  stop-opacity: 0.3;
+}
+.stop1 {
+  stop-color: var(--c);
+  stop-opacity: 0;
 }
 .line {
   fill: none;
@@ -117,6 +155,9 @@ ha-card {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.end {
+  fill: var(--c);
 }
 .cursor {
   stroke: var(--secondary-text-color);
@@ -134,41 +175,42 @@ ha-card {
 .metric.hover .dot {
   opacity: 1;
 }
+.metric.hover .end {
+  opacity: 0;
+}
 
-/* combined layout -------------------------------------------------------- */
+/* combined layout --------------------------------------------------------- */
 .top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  min-height: 8px;
+  min-height: 6px;
 }
 .top .title:empty {
   padding: 0;
 }
 .top .when {
-  position: static;
-  opacity: 1;
   font-size: 12px;
   color: var(--secondary-text-color);
   font-variant-numeric: tabular-nums;
 }
 .charts {
   display: grid;
-  gap: 18px;
-  padding: 2px 0 8px;
+  gap: 20px;
+  padding: 2px 0 12px;
 }
 .chart-head {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   font-size: 12px;
   color: var(--secondary-text-color);
   white-space: nowrap;
 }
 .chart-label {
-  color: var(--c);
+  color: var(--primary-text-color);
   font-weight: 500;
 }
 .range {
@@ -185,13 +227,15 @@ ha-card {
   transition: opacity 0.15s;
 }
 .series .line {
-  stroke-width: 1.5;
+  stroke-width: 1.75;
 }
 .series .area {
   display: none;
+  fill: var(--c);
+  fill-opacity: 0.16;
 }
 .focused .series {
-  opacity: 0.15;
+  opacity: 0.12;
 }
 .focused .series.on {
   opacity: 1;
@@ -200,7 +244,7 @@ ha-card {
   display: block;
 }
 .focused .series.on .line {
-  stroke-width: 2.25;
+  stroke-width: 2.5;
 }
 .combined.hover .cursor,
 .combined.hover .dot {
@@ -212,9 +256,7 @@ ha-card {
 .legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  column-gap: 20px;
-  padding: 4px 0 2px;
-  border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+  gap: 2px 20px;
 }
 .item {
   all: unset;
@@ -234,12 +276,11 @@ ha-card {
   border-radius: 4px;
 }
 .focused .item:not(.on) {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 .item .name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 400;
 }
 .item.on .name {
   font-weight: 600;
@@ -253,6 +294,11 @@ ha-card {
   height: 12px;
   border-radius: 2px;
 }
+.swatch.single i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
 .v {
   min-width: 2.8em;
   text-align: right;
@@ -264,20 +310,25 @@ ha-card {
 @container (max-width: 340px) {
   .charts {
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 8px;
+    gap: 10px;
   }
 }
 
-/* narrow cards: room name above the two metrics */
-@container (max-width: 300px) {
+/* narrow cards: name above the two metrics */
+@container (max-width: 320px) {
   .row.labelled {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    grid-template-rows: 18px 32px;
+    grid-template-rows: auto 34px;
+    row-gap: 4px;
     height: auto;
-    padding: 6px 0;
   }
   .label {
     grid-column: 1 / -1;
+  }
+  .icon {
+    width: 28px;
+    height: 28px;
+    --mdc-icon-size: 16px;
   }
 }
 `;

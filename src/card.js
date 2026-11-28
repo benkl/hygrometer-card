@@ -1,9 +1,21 @@
-import { DECIMALS, METRICS, MIN_SPAN, colorValue, normalizeConfig, roomName, shade, stubConfig } from "./config.js";
+import {
+  DECIMALS,
+  METRICS,
+  MIN_SPAN,
+  PALETTES,
+  colorValue,
+  normalizeConfig,
+  roomColor,
+  roomIcon,
+  roomName,
+  roomSubtitle,
+  stubConfig,
+} from "./config.js";
 import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;
@@ -129,23 +141,30 @@ export class HygrometerCard extends HTMLElement {
   _build() {
     const c = this._config;
     if (!c) return;
-    const label = c.show_names ? `<div class="label"><span class="name"></span><span class="when"></span></div>` : "";
+    const uid = (this._uid ??= Math.random().toString(36).slice(2, 8));
+    const icon = c.show_icons ? `<span class="icon"><ha-icon></ha-icon></span>` : "";
+    const label = c.show_names
+      ? `<div class="label">${icon}<span class="names"><span class="name"></span><span class="sub"></span><span class="when"></span></span></div>`
+      : "";
     const rows = c.rooms
       .map((room, i) => {
         const metrics = METRICS.filter((m) => room[m]);
-        const cols = [c.show_names ? "minmax(56px, 0.8fr)" : "", ...metrics.map(() => "minmax(0, 1fr)")].join(" ");
+        const cols = [c.show_names ? "minmax(96px, 1.2fr)" : "", ...metrics.map(() => "minmax(0, 1fr)")].join(" ");
         return `<div class="row${c.show_names ? " labelled" : ""}" data-room="${i}" style="grid-template-columns:${cols}">
           ${label}
           ${metrics
-            .map(
-              (m) => `<button class="metric ${m}" type="button" data-metric="${m}" data-entity="${esc(room[m])}">
+            .map((m) => {
+              const gradient = `hg-${uid}-${i}-${m}`;
+              return `<button class="metric ${m}" type="button" data-metric="${m}" data-entity="${esc(room[m])}">
                 <span class="value"><b>–</b><small></small></span>
                 <svg class="spark" height="${SPARK_HEIGHT}" aria-hidden="true">
-                  <path class="area"></path><path class="line"></path>
+                  <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop0"></stop><stop offset="1" class="stop1"></stop></linearGradient></defs>
+                  <path class="area" style="fill:url(#${gradient})"></path><path class="line"></path>
+                  <circle class="end" r="2.5"></circle>
                   <line class="cursor" y1="0" y2="${SPARK_HEIGHT}"></line><circle class="dot" r="3.5"></circle>
                 </svg>
-              </button>`,
-            )
+              </button>`;
+            })
             .join("")}
         </div>`;
       })
@@ -203,6 +222,10 @@ export class HygrometerCard extends HTMLElement {
       const room = c.rooms[+row.dataset.room];
       const name = row.querySelector(".name");
       if (name) name.textContent = roomName(hass, room);
+      const sub = row.querySelector(".sub");
+      if (sub) sub.textContent = roomSubtitle(hass, room);
+      const haIcon = row.querySelector("ha-icon");
+      if (haIcon) haIcon.icon = roomIcon(hass, room);
       for (const button of row.querySelectorAll(".metric")) {
         const svg = button.querySelector("svg");
         const width = svg.getBoundingClientRect().width || 120;
@@ -224,6 +247,13 @@ export class HygrometerCard extends HTMLElement {
       svg.setAttribute("viewBox", `0 0 ${width} ${SPARK_HEIGHT}`);
       svg.querySelector(".line").setAttribute("d", geo.line);
       svg.querySelector(".area").setAttribute("d", geo.area);
+      const last = [...geo.points].reverse().find(Boolean);
+      const endDot = svg.querySelector(".end");
+      endDot.style.display = last ? "" : "none";
+      if (last) {
+        endDot.setAttribute("cx", last[0]);
+        endDot.setAttribute("cy", last[1]);
+      }
       const step = (end - start) / n;
       this._geometry.set(svg, { ...geo, values, times: values.map((_, i) => start + (i + 1) * step) });
       if (!button.classList.contains("hover")) this._showCurrent(button);
@@ -295,7 +325,7 @@ export class HygrometerCard extends HTMLElement {
             ${c.rooms
               .map((r, i) =>
                 r[m]
-                  ? `<g class="series" data-room="${i}" style="--c:${shade(m, i, n)}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>`
+                  ? `<g class="series" data-room="${i}" style="--c:${esc(roomColor(c.palette, m, i, n, r.color))}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>`
                   : "",
               )
               .join("")}
@@ -307,7 +337,11 @@ export class HygrometerCard extends HTMLElement {
     const legend = c.rooms
       .map(
         (r, i) => `<button class="item" type="button" data-room="${i}">
-          <span class="swatch">${metrics.map((m) => `<i style="background:${r[m] ? shade(m, i, n) : "transparent"}"></i>`).join("")}</span>
+          <span class="swatch${PALETTES[c.palette] || r.color ? " single" : ""}">${
+            PALETTES[c.palette] || r.color
+              ? `<i style="background:${esc(roomColor(c.palette, metrics[0], i, n, r.color))}"></i>`
+              : metrics.map((m) => `<i style="background:${r[m] ? roomColor(c.palette, m, i, n) : "transparent"}"></i>`).join("")
+          }</span>
           <span class="name"></span>
           ${metrics.map((m) => `<span class="v ${m}" data-metric="${m}"></span>`).join("")}
         </button>`,

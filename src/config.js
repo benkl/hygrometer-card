@@ -4,8 +4,22 @@ export const METRICS = ["temperature", "humidity"];
 
 export const LAYOUTS = ["rows", "combined"];
 
+/**
+ * Room colours for the combined chart. Categorical palettes give every room one colour in
+ * both charts; `warm_cool` keeps temperature warm and humidity cool (see shade()).
+ */
+export const PALETTES = {
+  vivid: ["#4e79a7", "#f28e2b", "#e15759", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#ff9da7", "#9c755f", "#bab0ac"],
+  bright: ["#36a2eb", "#ff6384", "#2ecc71", "#ff9f40", "#9966ff", "#ffcd56", "#4bc0c0", "#f06292", "#8d6e63", "#c9cbcf"],
+  pastel: ["#a1c9f4", "#ffb482", "#8de5a1", "#ff9f9b", "#d0bbff", "#fffea3", "#b9f2f0", "#fab0e4", "#debb9b", "#cfcfcf"],
+  nordic: ["#5e81ac", "#bf616a", "#a3be8c", "#ebcb8b", "#b48ead", "#88c0d0", "#d08770", "#8fbcbb", "#81a1c1", "#d8dee9"],
+};
+export const PALETTE_NAMES = ["vivid", "bright", "pastel", "nordic", "warm_cool"];
+
 export const DEFAULTS = {
   layout: "rows",
+  palette: "vivid",
+  show_icons: true,
   title: "",
   hours: 24,
   shared_scale: false,
@@ -35,11 +49,14 @@ export function normalizeConfig(config = {}) {
     ...rest,
     hours: Number.isFinite(hours) ? Math.min(168, Math.max(1, hours)) : DEFAULTS.hours,
     layout: LAYOUTS.includes(rest.layout) ? rest.layout : DEFAULTS.layout,
+    palette: PALETTE_NAMES.includes(rest.palette) ? rest.palette : DEFAULTS.palette,
     rooms: list
       .filter((r) => r && typeof r === "object")
       .map((r) => {
         const room = {};
         if (r.name) room.name = String(r.name);
+        if (r.icon) room.icon = String(r.icon);
+        if (r.color) room.color = String(r.color);
         if (r.temperature) room.temperature = String(r.temperature);
         if (r.humidity) room.humidity = String(r.humidity);
         return room;
@@ -77,6 +94,30 @@ export function shade(metric, i, n) {
   return p < 0.5
     ? `color-mix(in oklab, ${base}, ${from} ${Math.round((0.5 - p) * 2 * 80)}%)`
     : `color-mix(in oklab, ${base}, ${to} ${Math.round((p - 0.5) * 2 * 80)}%)`;
+}
+
+/** Line colour of room i of n in the combined chart (a room's own `color` wins). */
+export function roomColor(palette, metric, i, n, own) {
+  if (own) return colorValue(own);
+  const list = PALETTES[palette];
+  return list ? list[i % list.length] : shade(metric, i, n);
+}
+
+function areaOf(hass, entityId) {
+  const entry = hass?.entities?.[entityId];
+  const areaId = entry?.area_id || hass?.devices?.[entry?.device_id]?.area_id;
+  return areaId ? hass?.areas?.[areaId] : undefined;
+}
+
+/** Icon of a room: configured icon, else the area's icon, else a hygrometer. */
+export function roomIcon(hass, room) {
+  return room.icon || areaOf(hass, room.temperature || room.humidity)?.icon || "mdi:home-thermometer-outline";
+}
+
+/** Second line under a room's name: its area, when the name says where in that area it hangs. */
+export function roomSubtitle(hass, room) {
+  const area = areaOf(hass, room.temperature || room.humidity)?.name;
+  return room.name && area && area !== room.name ? area : "";
 }
 
 export function areaName(hass, entityId) {

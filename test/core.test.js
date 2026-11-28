@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colorValue, normalizeConfig, pairRooms, partnerOf, roomName, shade, stubConfig } from "../src/config.js";
+import { PALETTES, colorValue, normalizeConfig, pairRooms, partnerOf, roomColor, roomIcon, roomName, roomSubtitle, shade, stubConfig } from "../src/config.js";
 import { STRINGS, formatNumber } from "../src/i18n.js";
 import { bucket, extent, mergeExtents, monotonePath, sparkPaths, toPoints } from "../src/spark.js";
 
@@ -8,7 +8,7 @@ globalThis.HTMLElement ??= class {};
 
 const hass = {
   locale: { language: "de" },
-  areas: { wz: { name: "Wohnzimmer" }, bad: { name: "Bad" } },
+  areas: { wz: { name: "Wohnzimmer", icon: "mdi:sofa" }, bad: { name: "Bad" } },
   devices: { d1: { name: "WZ Hygrometer", area_id: "wz" }, d2: { name: "Bad Hygrometer", area_id: "bad" }, d3: { name: "Lonely" } },
   entities: {
     "sensor.wz_t": { device_id: "d1" },
@@ -129,4 +129,29 @@ test("number format follows the HA locale", () => {
 test("translations are complete", () => {
   const keys = Object.keys(STRINGS.en).sort();
   for (const [lang, table] of Object.entries(STRINGS)) assert.deepEqual(Object.keys(table).sort(), keys, lang);
+});
+
+test("palettes: distinct room colours, own colour wins, warm_cool falls back to shades", () => {
+  assert.equal(normalizeConfig({}).palette, "vivid");
+  assert.equal(normalizeConfig({ palette: "nope" }).palette, "vivid");
+  for (const [name, list] of Object.entries(PALETTES)) {
+    assert.ok(list.length >= 8, name);
+    assert.equal(new Set(list).size, list.length, name);
+  }
+  assert.equal(roomColor("vivid", "temperature", 1, 6), PALETTES.vivid[1]);
+  assert.equal(roomColor("vivid", "humidity", 1, 6), PALETTES.vivid[1], "same colour in both charts");
+  assert.equal(roomColor("vivid", "temperature", 11, 12), PALETTES.vivid[1], "wraps around");
+  assert.equal(roomColor("vivid", "temperature", 0, 6, "#123456"), "#123456");
+  assert.equal(roomColor("warm_cool", "humidity", 0, 6), shade("humidity", 0, 6));
+});
+
+test("room icon and subtitle come from the area", () => {
+  const wz = { temperature: "sensor.wz_t", humidity: "sensor.wz_h" };
+  assert.equal(roomIcon(hass, wz), "mdi:sofa");
+  assert.equal(roomIcon(hass, { ...wz, icon: "mdi:fridge" }), "mdi:fridge");
+  assert.equal(roomIcon(hass, { temperature: "sensor.bad_t" }), "mdi:home-thermometer-outline");
+  assert.equal(roomSubtitle(hass, wz), "");
+  assert.equal(roomSubtitle(hass, { ...wz, name: "Küche" }), "Wohnzimmer");
+  assert.equal(roomSubtitle(hass, { ...wz, name: "Wohnzimmer" }), "");
+  assert.deepEqual(normalizeConfig({ rooms: [{ ...wz, icon: "mdi:x", color: "red" }] }).rooms[0].color, "red");
 });

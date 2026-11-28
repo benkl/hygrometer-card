@@ -5,8 +5,17 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
 // src/config.js
 var METRICS = ["temperature", "humidity"];
 var LAYOUTS = ["rows", "combined"];
+var PALETTES = {
+  vivid: ["#4e79a7", "#f28e2b", "#e15759", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#ff9da7", "#9c755f", "#bab0ac"],
+  bright: ["#36a2eb", "#ff6384", "#2ecc71", "#ff9f40", "#9966ff", "#ffcd56", "#4bc0c0", "#f06292", "#8d6e63", "#c9cbcf"],
+  pastel: ["#a1c9f4", "#ffb482", "#8de5a1", "#ff9f9b", "#d0bbff", "#fffea3", "#b9f2f0", "#fab0e4", "#debb9b", "#cfcfcf"],
+  nordic: ["#5e81ac", "#bf616a", "#a3be8c", "#ebcb8b", "#b48ead", "#88c0d0", "#d08770", "#8fbcbb", "#81a1c1", "#d8dee9"]
+};
+var PALETTE_NAMES = ["vivid", "bright", "pastel", "nordic", "warm_cool"];
 var DEFAULTS = {
   layout: "rows",
+  palette: "vivid",
+  show_icons: true,
   title: "",
   hours: 24,
   shared_scale: false,
@@ -27,9 +36,12 @@ function normalizeConfig(config = {}) {
     ...rest,
     hours: Number.isFinite(hours) ? Math.min(168, Math.max(1, hours)) : DEFAULTS.hours,
     layout: LAYOUTS.includes(rest.layout) ? rest.layout : DEFAULTS.layout,
+    palette: PALETTE_NAMES.includes(rest.palette) ? rest.palette : DEFAULTS.palette,
     rooms: list.filter((r) => r && typeof r === "object").map((r) => {
       const room = {};
       if (r.name) room.name = String(r.name);
+      if (r.icon) room.icon = String(r.icon);
+      if (r.color) room.color = String(r.color);
       if (r.temperature) room.temperature = String(r.temperature);
       if (r.humidity) room.humidity = String(r.humidity);
       return room;
@@ -54,6 +66,23 @@ function shade(metric, i, n) {
   if (Math.abs(p - 0.5) < 0.01) return base;
   const [from, to] = FAMILY[metric] ?? ["black", "white"];
   return p < 0.5 ? `color-mix(in oklab, ${base}, ${from} ${Math.round((0.5 - p) * 2 * 80)}%)` : `color-mix(in oklab, ${base}, ${to} ${Math.round((p - 0.5) * 2 * 80)}%)`;
+}
+function roomColor(palette, metric, i, n, own) {
+  if (own) return colorValue(own);
+  const list = PALETTES[palette];
+  return list ? list[i % list.length] : shade(metric, i, n);
+}
+function areaOf(hass, entityId) {
+  const entry = hass?.entities?.[entityId];
+  const areaId = entry?.area_id || hass?.devices?.[entry?.device_id]?.area_id;
+  return areaId ? hass?.areas?.[areaId] : void 0;
+}
+function roomIcon(hass, room) {
+  return room.icon || areaOf(hass, room.temperature || room.humidity)?.icon || "mdi:home-thermometer-outline";
+}
+function roomSubtitle(hass, room) {
+  const area = areaOf(hass, room.temperature || room.humidity)?.name;
+  return room.name && area && area !== room.name ? area : "";
 }
 function areaName(hass, entityId) {
   const entry = hass?.entities?.[entityId];
@@ -111,6 +140,15 @@ var STRINGS = {
     layout_rows: "One row per room",
     layout_combined: "Combined chart",
     now: "now",
+    cfg_palette: "Palette",
+    palette_vivid: "Vivid",
+    palette_bright: "Bright",
+    palette_pastel: "Pastel",
+    palette_nordic: "Nordic",
+    palette_warm_cool: "Warm & cool (temperature warm, humidity cool)",
+    cfg_show_icons: "Show icons",
+    cfg_icon: "Icon (default: area)",
+    cfg_color: "Line colour (default: palette)",
     cfg_title: "Title (optional)",
     cfg_hours: "Hours shown",
     cfg_shared_scale: "Same scale for all rooms",
@@ -137,6 +175,15 @@ var STRINGS = {
     layout_rows: "Eine Zeile pro Raum",
     layout_combined: "Gemeinsames Diagramm",
     now: "jetzt",
+    cfg_palette: "Farbpalette",
+    palette_vivid: "Kr\xE4ftig",
+    palette_bright: "Leuchtend",
+    palette_pastel: "Pastell",
+    palette_nordic: "Nordisch",
+    palette_warm_cool: "Warm & k\xFChl (Temperatur warm, Feuchtigkeit k\xFChl)",
+    cfg_show_icons: "Symbole anzeigen",
+    cfg_icon: "Symbol (Standard: Bereich)",
+    cfg_color: "Linienfarbe (Standard: Palette)",
     cfg_title: "Titel (optional)",
     cfg_hours: "Angezeigte Stunden",
     cfg_shared_scale: "Gleiche Skala f\xFCr alle R\xE4ume",
@@ -163,6 +210,15 @@ var STRINGS = {
     layout_rows: "Une ligne par pi\xE8ce",
     layout_combined: "Graphique commun",
     now: "maintenant",
+    cfg_palette: "Palette",
+    palette_vivid: "Vive",
+    palette_bright: "Lumineuse",
+    palette_pastel: "Pastel",
+    palette_nordic: "Nordique",
+    palette_warm_cool: "Chaud & froid (temp\xE9rature chaude, humidit\xE9 froide)",
+    cfg_show_icons: "Afficher les ic\xF4nes",
+    cfg_icon: "Ic\xF4ne (par d\xE9faut : zone)",
+    cfg_color: "Couleur de ligne (par d\xE9faut : palette)",
     cfg_title: "Titre (facultatif)",
     cfg_hours: "Heures affich\xE9es",
     cfg_shared_scale: "M\xEAme \xE9chelle pour toutes les pi\xE8ces",
@@ -336,12 +392,12 @@ var styles = `
 }
 ha-card {
   display: block;
-  padding: 8px 16px;
+  padding: 10px 16px;
   container-type: inline-size;
   overflow: hidden;
 }
 .title {
-  padding: 6px 0 4px;
+  padding: 4px 0 6px;
   font-size: 14px;
   font-weight: 500;
   color: var(--primary-text-color);
@@ -353,37 +409,70 @@ ha-card {
   color: var(--secondary-text-color);
 }
 
+/* rows layout ------------------------------------------------------------- */
 .row {
   display: grid;
   align-items: center;
-  column-gap: 14px;
-  height: 44px;
+  column-gap: 16px;
+  height: 48px;
 }
 .row + .row {
-  border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+  margin-top: 6px;
 }
 .label {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  font-size: 13px;
-  line-height: 1.2;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
   color: var(--primary-text-color);
+  --mdc-icon-size: 20px;
+}
+.names {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
 }
 .name,
+.sub,
 .when {
-  display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.when {
+.name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary-text-color);
+}
+.sub {
+  font-size: 12px;
+  color: var(--secondary-text-color);
+}
+.sub:empty {
+  display: none;
+}
+.names .when {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
   opacity: 0;
+  font-size: 13px;
   color: var(--secondary-text-color);
   font-variant-numeric: tabular-nums;
 }
-.row.hover .name {
+.row.hover .name,
+.row.hover .sub {
   opacity: 0;
 }
 .row.hover .when {
@@ -395,7 +484,7 @@ ha-card {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   height: 100%;
   cursor: pointer;
@@ -414,17 +503,19 @@ ha-card {
 }
 .value {
   flex: none;
-  min-width: 3.4em;
-  font-size: 15px;
+  min-width: 3.3em;
+  font-size: 16px;
   font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--primary-text-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .value small {
-  margin-left: 1px;
+  margin-left: 2px;
   font-size: 11px;
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--secondary-text-color);
 }
 .value.off b {
@@ -434,14 +525,17 @@ ha-card {
 .spark {
   flex: 1;
   min-width: 0;
-  height: 26px;
+  height: 28px;
   overflow: visible;
   touch-action: pan-y;
 }
-.area {
-  fill: var(--c);
-  fill-opacity: 0.14;
-  stroke: none;
+.stop0 {
+  stop-color: var(--c);
+  stop-opacity: 0.3;
+}
+.stop1 {
+  stop-color: var(--c);
+  stop-opacity: 0;
 }
 .line {
   fill: none;
@@ -449,6 +543,9 @@ ha-card {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.end {
+  fill: var(--c);
 }
 .cursor {
   stroke: var(--secondary-text-color);
@@ -466,41 +563,42 @@ ha-card {
 .metric.hover .dot {
   opacity: 1;
 }
+.metric.hover .end {
+  opacity: 0;
+}
 
-/* combined layout -------------------------------------------------------- */
+/* combined layout --------------------------------------------------------- */
 .top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  min-height: 8px;
+  min-height: 6px;
 }
 .top .title:empty {
   padding: 0;
 }
 .top .when {
-  position: static;
-  opacity: 1;
   font-size: 12px;
   color: var(--secondary-text-color);
   font-variant-numeric: tabular-nums;
 }
 .charts {
   display: grid;
-  gap: 18px;
-  padding: 2px 0 8px;
+  gap: 20px;
+  padding: 2px 0 12px;
 }
 .chart-head {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   font-size: 12px;
   color: var(--secondary-text-color);
   white-space: nowrap;
 }
 .chart-label {
-  color: var(--c);
+  color: var(--primary-text-color);
   font-weight: 500;
 }
 .range {
@@ -517,13 +615,15 @@ ha-card {
   transition: opacity 0.15s;
 }
 .series .line {
-  stroke-width: 1.5;
+  stroke-width: 1.75;
 }
 .series .area {
   display: none;
+  fill: var(--c);
+  fill-opacity: 0.16;
 }
 .focused .series {
-  opacity: 0.15;
+  opacity: 0.12;
 }
 .focused .series.on {
   opacity: 1;
@@ -532,7 +632,7 @@ ha-card {
   display: block;
 }
 .focused .series.on .line {
-  stroke-width: 2.25;
+  stroke-width: 2.5;
 }
 .combined.hover .cursor,
 .combined.hover .dot {
@@ -544,9 +644,7 @@ ha-card {
 .legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  column-gap: 20px;
-  padding: 4px 0 2px;
-  border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+  gap: 2px 20px;
 }
 .item {
   all: unset;
@@ -566,12 +664,11 @@ ha-card {
   border-radius: 4px;
 }
 .focused .item:not(.on) {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 .item .name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 400;
 }
 .item.on .name {
   font-weight: 600;
@@ -585,6 +682,11 @@ ha-card {
   height: 12px;
   border-radius: 2px;
 }
+.swatch.single i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
 .v {
   min-width: 2.8em;
   text-align: right;
@@ -596,26 +698,31 @@ ha-card {
 @container (max-width: 340px) {
   .charts {
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 8px;
+    gap: 10px;
   }
 }
 
-/* narrow cards: room name above the two metrics */
-@container (max-width: 300px) {
+/* narrow cards: name above the two metrics */
+@container (max-width: 320px) {
   .row.labelled {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    grid-template-rows: 18px 32px;
+    grid-template-rows: auto 34px;
+    row-gap: 4px;
     height: auto;
-    padding: 6px 0;
   }
   .label {
     grid-column: 1 / -1;
+  }
+  .icon {
+    width: 28px;
+    height: 28px;
+    --mdc-icon-size: 16px;
   }
 }
 `;
 
 // src/card.js
-var VERSION = "1.1.0";
+var VERSION = "1.2.0";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
@@ -722,21 +829,26 @@ var HygrometerCard = class extends HTMLElement {
   _build() {
     const c = this._config;
     if (!c) return;
-    const label = c.show_names ? `<div class="label"><span class="name"></span><span class="when"></span></div>` : "";
+    const uid = this._uid ??= Math.random().toString(36).slice(2, 8);
+    const icon = c.show_icons ? `<span class="icon"><ha-icon></ha-icon></span>` : "";
+    const label = c.show_names ? `<div class="label">${icon}<span class="names"><span class="name"></span><span class="sub"></span><span class="when"></span></span></div>` : "";
     const rows = c.rooms.map((room, i) => {
       const metrics = METRICS.filter((m) => room[m]);
-      const cols = [c.show_names ? "minmax(56px, 0.8fr)" : "", ...metrics.map(() => "minmax(0, 1fr)")].join(" ");
+      const cols = [c.show_names ? "minmax(96px, 1.2fr)" : "", ...metrics.map(() => "minmax(0, 1fr)")].join(" ");
       return `<div class="row${c.show_names ? " labelled" : ""}" data-room="${i}" style="grid-template-columns:${cols}">
           ${label}
-          ${metrics.map(
-        (m) => `<button class="metric ${m}" type="button" data-metric="${m}" data-entity="${esc(room[m])}">
+          ${metrics.map((m) => {
+        const gradient = `hg-${uid}-${i}-${m}`;
+        return `<button class="metric ${m}" type="button" data-metric="${m}" data-entity="${esc(room[m])}">
                 <span class="value"><b>\u2013</b><small></small></span>
                 <svg class="spark" height="${SPARK_HEIGHT}" aria-hidden="true">
-                  <path class="area"></path><path class="line"></path>
+                  <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="stop0"></stop><stop offset="1" class="stop1"></stop></linearGradient></defs>
+                  <path class="area" style="fill:url(#${gradient})"></path><path class="line"></path>
+                  <circle class="end" r="2.5"></circle>
                   <line class="cursor" y1="0" y2="${SPARK_HEIGHT}"></line><circle class="dot" r="3.5"></circle>
                 </svg>
-              </button>`
-      ).join("")}
+              </button>`;
+      }).join("")}
         </div>`;
     }).join("");
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "orange"));
@@ -784,6 +896,10 @@ var HygrometerCard = class extends HTMLElement {
       const room = c.rooms[+row.dataset.room];
       const name = row.querySelector(".name");
       if (name) name.textContent = roomName(hass, room);
+      const sub = row.querySelector(".sub");
+      if (sub) sub.textContent = roomSubtitle(hass, room);
+      const haIcon = row.querySelector("ha-icon");
+      if (haIcon) haIcon.icon = roomIcon(hass, room);
       for (const button of row.querySelectorAll(".metric")) {
         const svg = button.querySelector("svg");
         const width = svg.getBoundingClientRect().width || 120;
@@ -804,6 +920,13 @@ var HygrometerCard = class extends HTMLElement {
       svg.setAttribute("viewBox", `0 0 ${width} ${SPARK_HEIGHT}`);
       svg.querySelector(".line").setAttribute("d", geo.line);
       svg.querySelector(".area").setAttribute("d", geo.area);
+      const last = [...geo.points].reverse().find(Boolean);
+      const endDot = svg.querySelector(".end");
+      endDot.style.display = last ? "" : "none";
+      if (last) {
+        endDot.setAttribute("cx", last[0]);
+        endDot.setAttribute("cy", last[1]);
+      }
       const step = (end - start) / n;
       this._geometry.set(svg, { ...geo, values, times: values.map((_, i) => start + (i + 1) * step) });
       if (!button.classList.contains("hover")) this._showCurrent(button);
@@ -862,7 +985,7 @@ var HygrometerCard = class extends HTMLElement {
           <div class="chart-head"><span class="chart-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
           <svg class="plot" height="${PLOT_HEIGHT}" aria-hidden="true">
             ${c.rooms.map(
-        (r, i) => r[m] ? `<g class="series" data-room="${i}" style="--c:${shade(m, i, n)}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>` : ""
+        (r, i) => r[m] ? `<g class="series" data-room="${i}" style="--c:${esc(roomColor(c.palette, m, i, n, r.color))}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>` : ""
       ).join("")}
             <line class="cursor" y1="0" y2="${PLOT_HEIGHT}"></line>
           </svg>
@@ -870,7 +993,7 @@ var HygrometerCard = class extends HTMLElement {
     ).join("");
     const legend = c.rooms.map(
       (r, i) => `<button class="item" type="button" data-room="${i}">
-          <span class="swatch">${metrics.map((m) => `<i style="background:${r[m] ? shade(m, i, n) : "transparent"}"></i>`).join("")}</span>
+          <span class="swatch${PALETTES[c.palette] || r.color ? " single" : ""}">${PALETTES[c.palette] || r.color ? `<i style="background:${esc(roomColor(c.palette, metrics[0], i, n, r.color))}"></i>` : metrics.map((m) => `<i style="background:${r[m] ? roomColor(c.palette, m, i, n) : "transparent"}"></i>`).join("")}</span>
           <span class="name"></span>
           ${metrics.map((m) => `<span class="v ${m}" data-metric="${m}"></span>`).join("")}
         </button>`
@@ -998,6 +1121,9 @@ var EDITOR_CSS = `
   .room-head { display: flex; align-items: center; gap: 4px; min-height: 40px; }
   .room-head span { flex: 1; font-size: 14px; color: var(--secondary-text-color); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .swatches span { width: 22px; height: 22px; border-radius: 6px; opacity: 0.35; box-sizing: border-box; }
+  .swatches span.used { opacity: 1; }
   .actions button {
     font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
     padding: 8px 14px; border-radius: 18px; border: 1px solid var(--divider-color);
@@ -1033,6 +1159,17 @@ var HygrometerCardEditor = class extends HTMLElement {
           }
         }
       },
+      ...this._config.layout === "combined" ? [
+        {
+          name: "palette",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: PALETTE_NAMES.map((p) => ({ value: p, label: t(this._hass, `palette_${p}`) }))
+            }
+          }
+        }
+      ] : [],
       { name: "title", selector: { text: {} } },
       {
         type: "grid",
@@ -1040,7 +1177,8 @@ var HygrometerCardEditor = class extends HTMLElement {
         schema: [
           { name: "hours", selector: { number: { min: 1, max: 168, step: 1, mode: "box", unit_of_measurement: "h" } } },
           { name: "shared_scale", selector: { boolean: {} } },
-          { name: "show_names", selector: { boolean: {} } }
+          { name: "show_names", selector: { boolean: {} } },
+          { name: "show_icons", selector: { boolean: {} } }
         ]
       },
       {
@@ -1056,7 +1194,15 @@ var HygrometerCardEditor = class extends HTMLElement {
   _roomSchema() {
     const sensor = (device_class) => ({ entity: { filter: { domain: "sensor", device_class } } });
     return [
-      { name: "name", selector: { text: {} } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "name", selector: { text: {} } },
+          { name: "icon", selector: { icon: {} } }
+        ]
+      },
+      ...this._config.layout === "combined" ? [{ name: "color", selector: { ui_color: {} } }] : [],
       {
         type: "grid",
         name: "",
@@ -1084,20 +1230,43 @@ var HygrometerCardEditor = class extends HTMLElement {
         this._config = { ...general2, rooms: this._config.rooms };
         this._emit();
       });
+      this._swatches = document.createElement("div");
+      this._swatches.className = "swatches";
       this._roomsEl = document.createElement("div");
       this._roomsEl.className = "rooms";
-      this.append(style, this._general, this._roomsEl);
+      this.append(style, this._general, this._swatches, this._roomsEl);
     }
     this._general.hass = this._hass;
     this._general.schema = this._generalSchema();
     const { rooms, ...general } = this._config;
     this._general.data = { ...DEFAULTS, ...general };
+    this._renderSwatches();
     this._renderRooms();
+  }
+  /** Preview of the room colours of the chosen palette (combined layout). */
+  _renderSwatches() {
+    const combined = this._config.layout === "combined";
+    this._swatches.hidden = !combined;
+    if (!combined) return;
+    const palette = this._config.palette ?? DEFAULTS.palette;
+    const rooms = this._config.rooms;
+    const count = Math.max(rooms.length, PALETTES[palette]?.length ?? 6);
+    this._swatches.replaceChildren(
+      ...Array.from({ length: count }, (_, i) => {
+        const chip = document.createElement("span");
+        chip.title = rooms[i] ? roomName(this._hass, rooms[i]) : "";
+        chip.style.background = roomColor(palette, "temperature", i, count, rooms[i]?.color);
+        if (!PALETTES[palette]) chip.style.borderBottom = `6px solid ${roomColor(palette, "humidity", i, count)}`;
+        chip.classList.toggle("used", i < rooms.length);
+        return chip;
+      })
+    );
   }
   _renderRooms() {
     const rooms = this._config.rooms;
-    if (this._roomCount !== rooms.length || !this._roomsEl.firstChild) {
-      this._roomCount = rooms.length;
+    const key = `${rooms.length}|${this._config.layout}`;
+    if (this._roomKey !== key || !this._roomsEl.firstChild) {
+      this._roomKey = key;
       this._roomsEl.replaceChildren(this._roomsHeader(), ...rooms.map((_, i) => this._roomBox(i)), this._actions());
     }
     this._roomsEl.querySelectorAll(".room").forEach((box, i) => {

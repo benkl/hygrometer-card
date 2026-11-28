@@ -1,4 +1,4 @@
-import { DEFAULTS, normalizeConfig, pairRooms, partnerOf, roomName } from "./config.js";
+import { DEFAULTS, PALETTES, PALETTE_NAMES, normalizeConfig, pairRooms, partnerOf, roomColor, roomName } from "./config.js";
 import { t } from "./i18n.js";
 
 const MDI_DELETE = "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
@@ -11,6 +11,9 @@ const EDITOR_CSS = `
   .room-head { display: flex; align-items: center; gap: 4px; min-height: 40px; }
   .room-head span { flex: 1; font-size: 14px; color: var(--secondary-text-color); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .swatches span { width: 22px; height: 22px; border-radius: 6px; opacity: 0.35; box-sizing: border-box; }
+  .swatches span.used { opacity: 1; }
   .actions button {
     font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
     padding: 8px 14px; border-radius: 18px; border: 1px solid var(--divider-color);
@@ -48,6 +51,19 @@ export class HygrometerCardEditor extends HTMLElement {
           },
         },
       },
+      ...(this._config.layout === "combined"
+        ? [
+            {
+              name: "palette",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: PALETTE_NAMES.map((p) => ({ value: p, label: t(this._hass, `palette_${p}`) })),
+                },
+              },
+            },
+          ]
+        : []),
       { name: "title", selector: { text: {} } },
       {
         type: "grid",
@@ -56,6 +72,7 @@ export class HygrometerCardEditor extends HTMLElement {
           { name: "hours", selector: { number: { min: 1, max: 168, step: 1, mode: "box", unit_of_measurement: "h" } } },
           { name: "shared_scale", selector: { boolean: {} } },
           { name: "show_names", selector: { boolean: {} } },
+          { name: "show_icons", selector: { boolean: {} } },
         ],
       },
       {
@@ -72,7 +89,15 @@ export class HygrometerCardEditor extends HTMLElement {
   _roomSchema() {
     const sensor = (device_class) => ({ entity: { filter: { domain: "sensor", device_class } } });
     return [
-      { name: "name", selector: { text: {} } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "name", selector: { text: {} } },
+          { name: "icon", selector: { icon: {} } },
+        ],
+      },
+      ...(this._config.layout === "combined" ? [{ name: "color", selector: { ui_color: {} } }] : []),
       {
         type: "grid",
         name: "",
@@ -102,22 +127,46 @@ export class HygrometerCardEditor extends HTMLElement {
         this._config = { ...general, rooms: this._config.rooms };
         this._emit();
       });
+      this._swatches = document.createElement("div");
+      this._swatches.className = "swatches";
       this._roomsEl = document.createElement("div");
       this._roomsEl.className = "rooms";
-      this.append(style, this._general, this._roomsEl);
+      this.append(style, this._general, this._swatches, this._roomsEl);
     }
     this._general.hass = this._hass;
     this._general.schema = this._generalSchema();
     const { rooms, ...general } = this._config;
     this._general.data = { ...DEFAULTS, ...general };
+    this._renderSwatches();
     this._renderRooms();
+  }
+
+  /** Preview of the room colours of the chosen palette (combined layout). */
+  _renderSwatches() {
+    const combined = this._config.layout === "combined";
+    this._swatches.hidden = !combined;
+    if (!combined) return;
+    const palette = this._config.palette ?? DEFAULTS.palette;
+    const rooms = this._config.rooms;
+    const count = Math.max(rooms.length, PALETTES[palette]?.length ?? 6);
+    this._swatches.replaceChildren(
+      ...Array.from({ length: count }, (_, i) => {
+        const chip = document.createElement("span");
+        chip.title = rooms[i] ? roomName(this._hass, rooms[i]) : "";
+        chip.style.background = roomColor(palette, "temperature", i, count, rooms[i]?.color);
+        if (!PALETTES[palette]) chip.style.borderBottom = `6px solid ${roomColor(palette, "humidity", i, count)}`;
+        chip.classList.toggle("used", i < rooms.length);
+        return chip;
+      }),
+    );
   }
 
   _renderRooms() {
     const rooms = this._config.rooms;
     // rebuild only when the number of rooms changes, so typing keeps focus
-    if (this._roomCount !== rooms.length || !this._roomsEl.firstChild) {
-      this._roomCount = rooms.length;
+    const key = `${rooms.length}|${this._config.layout}`;
+    if (this._roomKey !== key || !this._roomsEl.firstChild) {
+      this._roomKey = key;
       this._roomsEl.replaceChildren(this._roomsHeader(), ...rooms.map((_, i) => this._roomBox(i)), this._actions());
     }
     this._roomsEl.querySelectorAll(".room").forEach((box, i) => {
