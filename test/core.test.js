@@ -32,7 +32,7 @@ test("config: rooms list, single-room shorthand and defaults", () => {
   const c = normalizeConfig({ rooms: [{ temperature: "sensor.a", humidity: "sensor.b" }, { name: "x" }] });
   assert.equal(c.rooms.length, 1, "rooms without sensors are dropped");
   assert.equal(c.hours, 24);
-  assert.equal(c.temperature_color, "orange");
+  assert.equal(c.temperature_color, "", "empty: the card falls back to the benkl warm colour");
   const s = normalizeConfig({ name: "Bad", temperature: "sensor.t", hours: 999 });
   assert.deepEqual(s.rooms, [{ name: "Bad", temperature: "sensor.t" }]);
   assert.equal(s.hours, 168);
@@ -48,8 +48,8 @@ test("combined chart shades stay in the metric's colour family", () => {
   const all = Array.from({ length: 6 }, (_, i) => shade("humidity", i, 6));
   assert.equal(new Set(all).size, 6, "every room gets its own shade");
   assert.ok(all.every((c) => c.includes("var(--hg-humidity)")));
-  assert.match(all[0], /#3949ab/);
-  assert.match(all[5], /#26c6da/);
+  assert.match(all[0], /#2f5f99/);
+  assert.match(all[5], /#8fc1e3/);
 });
 
 test("colours: HA names map to theme variables, CSS passes through", () => {
@@ -132,8 +132,8 @@ test("translations are complete", () => {
 });
 
 test("palettes: distinct room colours, own colour wins, warm_cool falls back to shades", () => {
-  assert.equal(normalizeConfig({}).palette, "vivid");
-  assert.equal(normalizeConfig({ palette: "nope" }).palette, "vivid");
+  assert.equal(normalizeConfig({}).palette, "benkl");
+  assert.equal(normalizeConfig({ palette: "nope" }).palette, "benkl");
   for (const [name, list] of Object.entries(PALETTES)) {
     assert.ok(list.length >= 8, name);
     assert.equal(new Set(list).size, list.length, name);

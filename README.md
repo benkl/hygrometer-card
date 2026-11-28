@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Compact temperature and humidity sparklines for Home Assistant.</b><br>
-  One quiet row per room, or every room in one combined chart: orange for temperature, light blue for humidity.
+  One quiet row per room, or every room in one combined chart: warm ochre for temperature, water blue for humidity.
 </p>
 
 <p align="center">
@@ -26,12 +26,12 @@
 ## Highlights
 
 - 📏 **Compact.** One room fits in about 60 px, half the height of a typical sensor graph card. Six rooms with a title fit in about 300 px.
-- 🎨 **Two colours, one glance.** Temperature in orange, humidity in light blue, both following your theme. Pick any other HA colour in the editor.
+- 🎨 **Two colours, one glance.** Temperature in warm ochre, humidity in water blue, from the shared [benkl palette](https://github.com/benkl/benkl-design). Pick any other HA colour in the editor.
 - 🧭 **Hover or touch to read the past.** The value shows the reading at that point and the room name turns into the time.
 - 🏠 **One card per room, or one card for the whole home.** The same card handles both; the room name comes from the sensor's area.
 - 📈 **Combined chart.** `layout: combined` draws every room into one temperature and one humidity chart with a legend of
   current values. Tap a room to highlight its lines; hover or touch the chart to read every room at that time.
-- 🎨 **Palettes.** Four categorical palettes (`vivid`, `bright`, `pastel`, `nordic`) give each room one colour in both charts,
+- 🎨 **Palettes.** Five categorical palettes (`benkl`, `vivid`, `bright`, `pastel`, `nordic`) give each room one colour in both charts,
   and `warm_cool` keeps temperature in warm and humidity in cool shades. Any room can also get its own colour.
 - 🏷️ **Named rows.** Each row shows the area's icon, the hygrometer's name and, if the name is a spot inside a room
   ("Küche" in the Wohnzimmer area), the room below it.
@@ -91,7 +91,7 @@ rooms:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `palette` | `vivid` | Combined chart colours: `vivid`, `bright`, `pastel`, `nordic` or `warm_cool`. |
+| `palette` | `benkl` | Combined chart colours: `benkl`, `vivid`, `bright`, `pastel`, `nordic` or `warm_cool`. |
 | `layout` | `rows` | `rows`: one row per room with its own sparklines. `combined`: one chart per metric with every room as a line, plus a legend. |
 | `rooms` | | List of rooms. Each has `temperature` and/or `humidity` (sensor entities) and optionally `name`, `icon` and `color` (line colour in the combined chart). |
 | `title` | none | Heading above the rows. |
@@ -99,8 +99,8 @@ rooms:
 | `shared_scale` | `false` | Rows layout: use one vertical scale per metric for all rooms. The combined chart always shares its scale. |
 | `show_names` | `true` | Rows layout: show the name column. |
 | `show_icons` | `true` | Rows layout: show the area icon next to the name. |
-| `temperature_color` | `orange` | Any Home Assistant colour name (`red`, `deep-orange`, `primary` …) or CSS colour. |
-| `humidity_color` | `light-blue` | Same, for humidity. |
+| `temperature_color` | benkl warm | Any Home Assistant colour name (`orange`, `deep-orange`, `primary` …) or CSS colour. |
+| `humidity_color` | benkl water | Same, for humidity. |
 
 A room's name defaults to its area, then its device name; its icon defaults to the area's icon. A room with only one sensor shows just that metric.
 For a single room you may also write `temperature:`, `humidity:` and `name:` at the top level.
@@ -139,6 +139,20 @@ npm test          # unit tests (config, discovery, palettes, buckets, curves, tr
 npm run build     # bundles src/ → dist/hygrometer-card.js (and the demo copy)
 cd docs && python3 -m http.server   # demo at http://localhost:8000
 ```
+
+## Part of the benkl cards
+
+Four Home Assistant cards that share one [design language](https://github.com/benkl/benkl-design): the same 4 px grid,
+seven type sizes and Nordic data colours, so they sit together on a dashboard.
+
+| Card | |
+| --- | --- |
+| [Skyscape](https://github.com/benkl/skyscape-weather-card) | Animated, illustrated weather with an hourly and daily information panel |
+| [Pollinator](https://github.com/benkl/pollinator) | Pollen forecast fused from up to six sources, with allergy risk |
+| **Hygrometer** | Temperature and humidity sparklines, one quiet row per room |
+| [Parcels](https://github.com/benkl/ha-parcels-17track) | 17TRACK parcels with status, notifications and an add form |
+
+[![The four benkl cards side by side](https://raw.githubusercontent.com/benkl/benkl-design/main/docs/images/gallery-light.png)](https://benkl.github.io/benkl-design/)
 
 ## License
 

@@ -9,23 +9,24 @@ export const LAYOUTS = ["rows", "combined"];
  * both charts; `warm_cool` keeps temperature warm and humidity cool (see shade()).
  */
 export const PALETTES = {
+  benkl: ["#3f7fba", "#de8a4a", "#6fa86b", "#c9533f", "#8c5a9e", "#e0b44f", "#5fb0a3", "#c98aa6", "#8a7a64", "#9aa1a8"],
   vivid: ["#4e79a7", "#f28e2b", "#e15759", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#ff9da7", "#9c755f", "#bab0ac"],
   bright: ["#36a2eb", "#ff6384", "#2ecc71", "#ff9f40", "#9966ff", "#ffcd56", "#4bc0c0", "#f06292", "#8d6e63", "#c9cbcf"],
   pastel: ["#a1c9f4", "#ffb482", "#8de5a1", "#ff9f9b", "#d0bbff", "#fffea3", "#b9f2f0", "#fab0e4", "#debb9b", "#cfcfcf"],
   nordic: ["#5e81ac", "#bf616a", "#a3be8c", "#ebcb8b", "#b48ead", "#88c0d0", "#d08770", "#8fbcbb", "#81a1c1", "#d8dee9"],
 };
-export const PALETTE_NAMES = ["vivid", "bright", "pastel", "nordic", "warm_cool"];
+export const PALETTE_NAMES = ["benkl", "vivid", "bright", "pastel", "nordic", "warm_cool"];
 
 export const DEFAULTS = {
   layout: "rows",
-  palette: "vivid",
+  palette: "benkl",
   show_icons: true,
   title: "",
   hours: 24,
   shared_scale: false,
   show_names: true,
-  temperature_color: "orange",
-  humidity_color: "light-blue",
+  temperature_color: "",
+  humidity_color: "",
 };
 
 /** Smallest vertical range per metric, so a flat line stays flat instead of showing sensor noise. */
@@ -76,8 +77,8 @@ export function colorValue(color, fallback) {
 
 /** Neighbouring hues per metric: warm for temperature, cool for humidity. */
 export const FAMILY = {
-  temperature: ["#d84315", "#ffb300"],
-  humidity: ["#3949ab", "#26c6da"],
+  temperature: ["#c9533f", "#e0b44f"],
+  humidity: ["#2f5f99", "#8fc1e3"],
 };
 
 /**

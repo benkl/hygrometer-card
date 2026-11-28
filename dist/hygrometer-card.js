@@ -6,22 +6,23 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
 var METRICS = ["temperature", "humidity"];
 var LAYOUTS = ["rows", "combined"];
 var PALETTES = {
+  benkl: ["#3f7fba", "#de8a4a", "#6fa86b", "#c9533f", "#8c5a9e", "#e0b44f", "#5fb0a3", "#c98aa6", "#8a7a64", "#9aa1a8"],
   vivid: ["#4e79a7", "#f28e2b", "#e15759", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#ff9da7", "#9c755f", "#bab0ac"],
   bright: ["#36a2eb", "#ff6384", "#2ecc71", "#ff9f40", "#9966ff", "#ffcd56", "#4bc0c0", "#f06292", "#8d6e63", "#c9cbcf"],
   pastel: ["#a1c9f4", "#ffb482", "#8de5a1", "#ff9f9b", "#d0bbff", "#fffea3", "#b9f2f0", "#fab0e4", "#debb9b", "#cfcfcf"],
   nordic: ["#5e81ac", "#bf616a", "#a3be8c", "#ebcb8b", "#b48ead", "#88c0d0", "#d08770", "#8fbcbb", "#81a1c1", "#d8dee9"]
 };
-var PALETTE_NAMES = ["vivid", "bright", "pastel", "nordic", "warm_cool"];
+var PALETTE_NAMES = ["benkl", "vivid", "bright", "pastel", "nordic", "warm_cool"];
 var DEFAULTS = {
   layout: "rows",
-  palette: "vivid",
+  palette: "benkl",
   show_icons: true,
   title: "",
   hours: 24,
   shared_scale: false,
   show_names: true,
-  temperature_color: "orange",
-  humidity_color: "light-blue"
+  temperature_color: "",
+  humidity_color: ""
 };
 var MIN_SPAN = { temperature: 1, humidity: 4 };
 var DECIMALS = { temperature: 1, humidity: 0 };
@@ -56,8 +57,8 @@ function colorValue(color, fallback) {
   return c;
 }
 var FAMILY = {
-  temperature: ["#d84315", "#ffb300"],
-  humidity: ["#3949ab", "#26c6da"]
+  temperature: ["#c9533f", "#e0b44f"],
+  humidity: ["#2f5f99", "#8fc1e3"]
 };
 function shade(metric, i, n) {
   const base = `var(--hg-${metric})`;
@@ -141,6 +142,7 @@ var STRINGS = {
     layout_combined: "Combined chart",
     now: "now",
     cfg_palette: "Palette",
+    palette_benkl: "benkl (Nordic data colours)",
     palette_vivid: "Vivid",
     palette_bright: "Bright",
     palette_pastel: "Pastel",
@@ -176,6 +178,7 @@ var STRINGS = {
     layout_combined: "Gemeinsames Diagramm",
     now: "jetzt",
     cfg_palette: "Farbpalette",
+    palette_benkl: "benkl (nordische Datenfarben)",
     palette_vivid: "Kr\xE4ftig",
     palette_bright: "Leuchtend",
     palette_pastel: "Pastell",
@@ -211,6 +214,7 @@ var STRINGS = {
     layout_combined: "Graphique commun",
     now: "maintenant",
     cfg_palette: "Palette",
+    palette_benkl: "benkl (couleurs nordiques)",
     palette_vivid: "Vive",
     palette_bright: "Lumineuse",
     palette_pastel: "Pastel",
@@ -385,27 +389,133 @@ function sparkPaths(values, w, h, range, pad = 3) {
   return { line, area, points };
 }
 
+// src/benkl.js
+var BENKL_CSS = `
+/* benkl design tokens v1 \xB7 https://github.com/benkl/benkl-design
+ * One source of truth for every benkl Home Assistant card. Copied verbatim
+ * into each card by scripts/sync.mjs \u2013 edit here, then run npm run sync.
+ */
+:host {
+  /* Type \u2013 seven sizes, nothing in between. */
+  --bk-text-micro: 10px;   /* uppercase labels, axis ticks, chart annotations */
+  --bk-text-small: 12px;   /* secondary text, meta, units, chips, tabs, legends */
+  --bk-text-body: 14px;    /* primary text, names, card titles, list values */
+  --bk-text-value: 16px;   /* emphasised readings in tiles and rows */
+  --bk-text-title: 20px;   /* one headline per card: a level, a status */
+  --bk-text-hero-s: 28px;  /* hero number in compact layouts */
+  --bk-text-hero: 56px;    /* hero number in full layouts */
+  --bk-weight-light: 300;  /* hero numbers only */
+  --bk-weight-regular: 400;
+  --bk-weight-medium: 500; /* names, titles, values */
+  --bk-weight-strong: 600; /* the current, selected or extreme item only */
+  --bk-tracking-label: 0.08em;
+  --bk-tracking-hero: -0.03em;
+  --bk-leading-tight: 1.2;
+  --bk-leading: 1.4;
+
+  /* Space \u2013 a 4 px grid. */
+  --bk-space-1: 4px;
+  --bk-space-2: 8px;
+  --bk-space-3: 12px;
+  --bk-space-4: 16px;
+  --bk-space-6: 24px;
+  --bk-inset-x: 16px;          /* card padding, left and right */
+  --bk-inset-y: 12px;          /* card padding, top and bottom */
+  --bk-inset-dense-x: 12px;    /* compact layouts */
+  --bk-inset-dense-y: 8px;
+  --bk-section: 12px;          /* between sections; a hairline may sit in it */
+
+  /* Shape and size. */
+  --bk-radius: 8px;            /* controls, inputs, hover rows, highlights */
+  --bk-radius-s: 6px;          /* inside a radius-8 container with 2 px padding */
+  --bk-radius-pill: 999px;     /* chips, bars, badges */
+  --bk-row: 48px;              /* list row minimum height */
+  --bk-control: 32px;          /* icon buttons, inputs, primary buttons */
+  --bk-badge: 36px;            /* round icon badge in rows */
+  --bk-icon: 20px;             /* icon in a badge or header */
+  --bk-icon-s: 16px;           /* inline icon in text and chips */
+  --bk-glyph: 14px;            /* line glyph in meta lines */
+  --bk-dot: 8px;               /* level dot */
+  --bk-bar: 4px;               /* horizontal level bar */
+  --bk-hairline: 1px solid var(--divider-color, rgba(127, 127, 127, 0.18));
+  --bk-tint: color-mix(in srgb, var(--primary-text-color, #1c1f24) 7%, transparent);
+  --bk-tint-strong: color-mix(in srgb, var(--primary-text-color, #1c1f24) 12%, transparent);
+
+  /* Colour \u2013 chrome is monochrome; colour always means data. */
+  --bk-neutral: #9aa1a8;       /* none, unknown, expired */
+  --bk-good: #6fa86b;          /* low, fine, delivered */
+  --bk-fair: #a9b85a;          /* low-moderate */
+  --bk-moderate: #e0b44f;      /* moderate, attention */
+  --bk-high: #de8a4a;          /* high */
+  --bk-severe: #c9533f;        /* very high, problem */
+  --bk-extreme: #8c5a9e;       /* extreme */
+  --bk-water: #5b9bd5;         /* rain, humidity, in transit \u2013 fills */
+  --bk-water-ink: #3f7fba;     /* the same as text */
+  --bk-snow: #8fb3d1;
+  --bk-warm: #de8a4a;          /* temperature as a single colour */
+  /* Data colour as text: pulled towards the text colour so it reads on light and dark. */
+  --bk-good-ink: color-mix(in srgb, var(--bk-good) 70%, var(--primary-text-color, #1c1f24));
+  --bk-moderate-ink: color-mix(in srgb, var(--bk-moderate) 62%, var(--primary-text-color, #1c1f24));
+  --bk-high-ink: color-mix(in srgb, var(--bk-high) 72%, var(--primary-text-color, #1c1f24));
+  --bk-severe-ink: color-mix(in srgb, var(--bk-severe) 80%, var(--primary-text-color, #1c1f24));
+
+  /* Motion \u2013 transform and opacity only. */
+  --bk-ease: cubic-bezier(0.2, 0, 0, 1);
+  --bk-fast: 150ms;
+  --bk-slow: 250ms;
+}
+
+ha-card {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Shared parts. Each card uses the ones it needs. */
+.bk-head { display: flex; align-items: center; gap: var(--bk-space-2); min-height: 24px; }
+.bk-head ha-icon { --mdc-icon-size: var(--bk-icon); color: var(--secondary-text-color); flex: none; }
+.bk-title { flex: 1; min-width: 0; font-size: var(--bk-text-body); font-weight: var(--bk-weight-medium);
+  line-height: var(--bk-leading-tight); color: var(--primary-text-color);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-meta { font-size: var(--bk-text-small); color: var(--secondary-text-color); white-space: nowrap; }
+.bk-label { font-size: var(--bk-text-micro); font-weight: var(--bk-weight-medium); letter-spacing: var(--bk-tracking-label);
+  text-transform: uppercase; color: var(--secondary-text-color); line-height: var(--bk-leading-tight); }
+.bk-rule { border-top: var(--bk-hairline); }
+.bk-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--bk-radius-pill);
+  background: var(--bk-tint); font-size: var(--bk-text-small); line-height: 1; white-space: nowrap; --mdc-icon-size: var(--bk-icon-s); }
+.bk-badge { display: grid; place-items: center; flex: none; width: var(--bk-badge); height: var(--bk-badge); border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, transparent); --mdc-icon-size: var(--bk-icon); }
+.bk-dot { display: inline-block; flex: none; width: var(--bk-dot); height: var(--bk-dot); border-radius: 50%; }
+.bk-icon-btn { display: inline-grid; place-items: center; flex: none; width: var(--bk-control); height: var(--bk-control); padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 18px;
+  transition: background-color var(--bk-fast) var(--bk-ease); }
+.bk-icon-btn:hover { background: var(--bk-tint); color: var(--primary-text-color); }
+.bk-empty { padding: var(--bk-space-2) 0; font-size: var(--bk-text-body); color: var(--secondary-text-color); }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: var(--bk-radius-s); }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
+`;
+
 // src/styles.js
-var styles = `
+var styles = `${BENKL_CSS}
 :host {
   display: block;
 }
 ha-card {
   display: block;
-  padding: 10px 16px;
+  padding: var(--bk-inset-y) var(--bk-inset-x);
   container-type: inline-size;
   overflow: hidden;
 }
 .title {
-  padding: 4px 0 6px;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 0 0 var(--bk-space-2);
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-medium);
+  line-height: var(--bk-leading-tight);
   color: var(--primary-text-color);
-  letter-spacing: 0.01em;
 }
 .empty {
-  padding: 12px 0;
-  font-size: 13px;
+  padding: var(--bk-space-2) 0;
+  font-size: var(--bk-text-body);
   color: var(--secondary-text-color);
 }
 
@@ -413,34 +523,34 @@ ha-card {
 .row {
   display: grid;
   align-items: center;
-  column-gap: 16px;
-  height: 48px;
+  column-gap: var(--bk-space-4);
+  height: var(--bk-row);
 }
 .row + .row {
-  margin-top: 6px;
+  margin-top: var(--bk-space-1);
 }
 .label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--bk-space-3);
   min-width: 0;
 }
 .icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--bk-badge);
+  height: var(--bk-badge);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+  background: var(--bk-tint);
   color: var(--primary-text-color);
-  --mdc-icon-size: 20px;
+  --mdc-icon-size: var(--bk-icon);
 }
 .names {
   position: relative;
   display: grid;
   min-width: 0;
-  line-height: 1.25;
+  line-height: var(--bk-leading-tight);
 }
 .name,
 .sub,
@@ -450,12 +560,12 @@ ha-card {
   text-overflow: ellipsis;
 }
 .name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-medium);
   color: var(--primary-text-color);
 }
 .sub {
-  font-size: 12px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
 }
 .sub:empty {
@@ -467,9 +577,8 @@ ha-card {
   display: flex;
   align-items: center;
   opacity: 0;
-  font-size: 13px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
-  font-variant-numeric: tabular-nums;
 }
 .row.hover .name,
 .row.hover .sub {
@@ -484,7 +593,7 @@ ha-card {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--bk-space-3);
   min-width: 0;
   height: 100%;
   cursor: pointer;
@@ -493,7 +602,7 @@ ha-card {
 .metric:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: -2px;
-  border-radius: 6px;
+  border-radius: var(--bk-radius-s);
 }
 .temperature {
   --c: var(--hg-temperature);
@@ -504,23 +613,20 @@ ha-card {
 .value {
   flex: none;
   min-width: 3.3em;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: var(--bk-text-value);
+  font-weight: var(--bk-weight-medium);
   color: var(--primary-text-color);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .value small {
   margin-left: 2px;
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-size: var(--bk-text-small);
+  font-weight: var(--bk-weight-regular);
   color: var(--secondary-text-color);
 }
 .value.off b {
   color: var(--disabled-text-color, var(--secondary-text-color));
-  font-weight: 400;
+  font-weight: var(--bk-weight-regular);
 }
 .spark {
   flex: 1;
@@ -572,37 +678,36 @@ ha-card {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--bk-space-3);
   min-height: 6px;
 }
 .top .title:empty {
   padding: 0;
 }
 .top .when {
-  font-size: 12px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
-  font-variant-numeric: tabular-nums;
 }
 .charts {
   display: grid;
-  gap: 20px;
-  padding: 2px 0 12px;
+  gap: var(--bk-space-4);
+  padding: 0 0 var(--bk-space-3);
 }
 .chart-head {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
+  align-items: baseline;
+  gap: var(--bk-space-2);
+  margin-bottom: var(--bk-space-2);
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
   white-space: nowrap;
 }
 .chart-label {
-  color: var(--primary-text-color);
-  font-weight: 500;
-}
-.range {
-  font-variant-numeric: tabular-nums;
+  font-size: var(--bk-text-micro);
+  font-weight: var(--bk-weight-medium);
+  letter-spacing: var(--bk-tracking-label);
+  text-transform: uppercase;
 }
 .plot {
   display: block;
@@ -644,7 +749,7 @@ ha-card {
 .legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 2px 20px;
+  gap: 0 var(--bk-space-4);
 }
 .item {
   all: unset;
@@ -652,26 +757,26 @@ ha-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: 8px;
-  height: 26px;
-  font-size: 13px;
+  column-gap: var(--bk-space-2);
+  height: 28px;
+  font-size: var(--bk-text-body);
   color: var(--primary-text-color);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .item:focus-visible {
   outline: 2px solid var(--primary-color);
-  border-radius: 4px;
+  border-radius: var(--bk-radius-s);
 }
 .focused .item:not(.on) {
   opacity: 0.4;
 }
 .item .name {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-regular);
 }
 .item.on .name {
-  font-weight: 600;
+  font-weight: var(--bk-weight-strong);
 }
 .swatch {
   display: flex;
@@ -680,17 +785,16 @@ ha-card {
 .swatch i {
   width: 4px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: var(--bk-radius-pill);
 }
 .swatch.single i {
-  width: 10px;
-  height: 10px;
+  width: var(--bk-dot);
+  height: var(--bk-dot);
   border-radius: 50%;
 }
 .v {
   min-width: 2.8em;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .v.humidity {
   color: var(--secondary-text-color);
@@ -698,7 +802,7 @@ ha-card {
 @container (max-width: 340px) {
   .charts {
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 10px;
+    gap: var(--bk-space-3);
   }
 }
 
@@ -707,7 +811,7 @@ ha-card {
   .row.labelled {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     grid-template-rows: auto 34px;
-    row-gap: 4px;
+    row-gap: var(--bk-space-1);
     height: auto;
   }
   .label {
@@ -716,13 +820,13 @@ ha-card {
   .icon {
     width: 28px;
     height: 28px;
-    --mdc-icon-size: 16px;
+    --mdc-icon-size: var(--bk-icon-s);
   }
 }
 `;
 
 // src/card.js
-var VERSION = "1.2.0";
+var VERSION = "1.3.0";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
@@ -851,8 +955,8 @@ var HygrometerCard = class extends HTMLElement {
       }).join("")}
         </div>`;
     }).join("");
-    this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "orange"));
-    this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "light-blue"));
+    this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
+    this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
     const top = combined ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>` : c.title ? `<div class="title">${esc(c.title)}</div>` : "";
     const body = combined ? this._combinedHtml(c) : rows;
@@ -1380,7 +1484,7 @@ if (!window.customCards.some((c) => c.type === "hygrometer-card")) {
   });
 }
 console.info(
-  `%c HYGROMETER %c ${VERSION} `,
-  "background:#ff9800;color:#000;border-radius:3px 0 0 3px",
-  "background:#03a9f4;color:#fff;border-radius:0 3px 3px 0"
+  `%c benkl %c hygrometer ${VERSION} `,
+  "background:#17222e;color:#fff;font-weight:600;border-radius:3px 0 0 3px",
+  "background:#e0b44f;color:#17222e;border-radius:0 3px 3px 0"
 );

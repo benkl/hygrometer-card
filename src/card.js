@@ -15,7 +15,7 @@ import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;
@@ -169,8 +169,8 @@ export class HygrometerCard extends HTMLElement {
         </div>`;
       })
       .join("");
-    this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "orange"));
-    this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "light-blue"));
+    this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
+    this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
     const top = combined
       ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>`

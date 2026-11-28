@@ -1,23 +1,26 @@
-export const styles = `
+// Card styles on top of the shared benkl tokens (src/benkl.js).
+import { BENKL_CSS } from "./benkl.js";
+
+export const styles = `${BENKL_CSS}
 :host {
   display: block;
 }
 ha-card {
   display: block;
-  padding: 10px 16px;
+  padding: var(--bk-inset-y) var(--bk-inset-x);
   container-type: inline-size;
   overflow: hidden;
 }
 .title {
-  padding: 4px 0 6px;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 0 0 var(--bk-space-2);
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-medium);
+  line-height: var(--bk-leading-tight);
   color: var(--primary-text-color);
-  letter-spacing: 0.01em;
 }
 .empty {
-  padding: 12px 0;
-  font-size: 13px;
+  padding: var(--bk-space-2) 0;
+  font-size: var(--bk-text-body);
   color: var(--secondary-text-color);
 }
 
@@ -25,34 +28,34 @@ ha-card {
 .row {
   display: grid;
   align-items: center;
-  column-gap: 16px;
-  height: 48px;
+  column-gap: var(--bk-space-4);
+  height: var(--bk-row);
 }
 .row + .row {
-  margin-top: 6px;
+  margin-top: var(--bk-space-1);
 }
 .label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--bk-space-3);
   min-width: 0;
 }
 .icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--bk-badge);
+  height: var(--bk-badge);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+  background: var(--bk-tint);
   color: var(--primary-text-color);
-  --mdc-icon-size: 20px;
+  --mdc-icon-size: var(--bk-icon);
 }
 .names {
   position: relative;
   display: grid;
   min-width: 0;
-  line-height: 1.25;
+  line-height: var(--bk-leading-tight);
 }
 .name,
 .sub,
@@ -62,12 +65,12 @@ ha-card {
   text-overflow: ellipsis;
 }
 .name {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-medium);
   color: var(--primary-text-color);
 }
 .sub {
-  font-size: 12px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
 }
 .sub:empty {
@@ -79,9 +82,8 @@ ha-card {
   display: flex;
   align-items: center;
   opacity: 0;
-  font-size: 13px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
-  font-variant-numeric: tabular-nums;
 }
 .row.hover .name,
 .row.hover .sub {
@@ -96,7 +98,7 @@ ha-card {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--bk-space-3);
   min-width: 0;
   height: 100%;
   cursor: pointer;
@@ -105,7 +107,7 @@ ha-card {
 .metric:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: -2px;
-  border-radius: 6px;
+  border-radius: var(--bk-radius-s);
 }
 .temperature {
   --c: var(--hg-temperature);
@@ -116,23 +118,20 @@ ha-card {
 .value {
   flex: none;
   min-width: 3.3em;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: var(--bk-text-value);
+  font-weight: var(--bk-weight-medium);
   color: var(--primary-text-color);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .value small {
   margin-left: 2px;
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-size: var(--bk-text-small);
+  font-weight: var(--bk-weight-regular);
   color: var(--secondary-text-color);
 }
 .value.off b {
   color: var(--disabled-text-color, var(--secondary-text-color));
-  font-weight: 400;
+  font-weight: var(--bk-weight-regular);
 }
 .spark {
   flex: 1;
@@ -184,37 +183,36 @@ ha-card {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--bk-space-3);
   min-height: 6px;
 }
 .top .title:empty {
   padding: 0;
 }
 .top .when {
-  font-size: 12px;
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
-  font-variant-numeric: tabular-nums;
 }
 .charts {
   display: grid;
-  gap: 20px;
-  padding: 2px 0 12px;
+  gap: var(--bk-space-4);
+  padding: 0 0 var(--bk-space-3);
 }
 .chart-head {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12px;
+  align-items: baseline;
+  gap: var(--bk-space-2);
+  margin-bottom: var(--bk-space-2);
+  font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
   white-space: nowrap;
 }
 .chart-label {
-  color: var(--primary-text-color);
-  font-weight: 500;
-}
-.range {
-  font-variant-numeric: tabular-nums;
+  font-size: var(--bk-text-micro);
+  font-weight: var(--bk-weight-medium);
+  letter-spacing: var(--bk-tracking-label);
+  text-transform: uppercase;
 }
 .plot {
   display: block;
@@ -256,7 +254,7 @@ ha-card {
 .legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 2px 20px;
+  gap: 0 var(--bk-space-4);
 }
 .item {
   all: unset;
@@ -264,26 +262,26 @@ ha-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: 8px;
-  height: 26px;
-  font-size: 13px;
+  column-gap: var(--bk-space-2);
+  height: 28px;
+  font-size: var(--bk-text-body);
   color: var(--primary-text-color);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .item:focus-visible {
   outline: 2px solid var(--primary-color);
-  border-radius: 4px;
+  border-radius: var(--bk-radius-s);
 }
 .focused .item:not(.on) {
   opacity: 0.4;
 }
 .item .name {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--bk-text-body);
+  font-weight: var(--bk-weight-regular);
 }
 .item.on .name {
-  font-weight: 600;
+  font-weight: var(--bk-weight-strong);
 }
 .swatch {
   display: flex;
@@ -292,17 +290,16 @@ ha-card {
 .swatch i {
   width: 4px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: var(--bk-radius-pill);
 }
 .swatch.single i {
-  width: 10px;
-  height: 10px;
+  width: var(--bk-dot);
+  height: var(--bk-dot);
   border-radius: 50%;
 }
 .v {
   min-width: 2.8em;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .v.humidity {
   color: var(--secondary-text-color);
@@ -310,7 +307,7 @@ ha-card {
 @container (max-width: 340px) {
   .charts {
     grid-template-columns: minmax(0, 1fr) !important;
-    gap: 10px;
+    gap: var(--bk-space-3);
   }
 }
 
@@ -319,7 +316,7 @@ ha-card {
   .row.labelled {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     grid-template-rows: auto 34px;
-    row-gap: 4px;
+    row-gap: var(--bk-space-1);
     height: auto;
   }
   .label {
@@ -328,7 +325,7 @@ ha-card {
   .icon {
     width: 28px;
     height: 28px;
-    --mdc-icon-size: 16px;
+    --mdc-icon-size: var(--bk-icon-s);
   }
 }
 `;

@@ -29,7 +29,7 @@ if (!window.customCards.some((c) => c.type === "hygrometer-card")) {
 }
 
 console.info(
-  `%c HYGROMETER %c ${VERSION} `,
-  "background:#ff9800;color:#000;border-radius:3px 0 0 3px",
-  "background:#03a9f4;color:#fff;border-radius:0 3px 3px 0",
+  `%c benkl %c hygrometer ${VERSION} `,
+  "background:#17222e;color:#fff;font-weight:600;border-radius:3px 0 0 3px",
+  "background:#e0b44f;color:#17222e;border-radius:0 3px 3px 0",
 );
