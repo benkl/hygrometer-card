@@ -1,0 +1,17 @@
+{
+  "name": "hygrometer-card",
+  "version": "1.0.0",
+  "description": "Compact temperature and humidity sparkline card for Home Assistant",
+  "type": "module",
+  "license": "MIT",
+  "author": "Benjamin Kleinert",
+  "repository": "github:benkl/hygrometer-card",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --format=esm --target=es2021 --outfile=dist/hygrometer-card.js --legal-comments=none && cp dist/hygrometer-card.js docs/hygrometer-card.js",
+    "watch": "npm run build -- --watch",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

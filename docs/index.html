@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hygrometer Card · demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 48px;
+        background: #f4f5f7;
+        color: #1c1c1e;
+      }
+      .theme {
+        --primary-text-color: #1c1c1e;
+        --secondary-text-color: #6b6f76;
+        --divider-color: rgba(0, 0, 0, 0.08);
+        --card-background-color: #fff;
+        --orange-color: #ff9800;
+        --light-blue-color: #03a9f4;
+        --primary-color: #03a9f4;
+        padding: 20px;
+        border-radius: 20px;
+        background: #f4f5f7;
+      }
+      .theme.dark {
+        --primary-text-color: #e8e8ea;
+        --secondary-text-color: #9a9ca3;
+        --divider-color: rgba(255, 255, 255, 0.08);
+        --card-background-color: #1c1c20;
+        background: #111214;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: grid;
+        gap: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      .stack {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 500;
+      }
+      p {
+        margin: 0;
+        color: #6b6f76;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Hygrometer Card</h1>
+        <p>Demo data · <a href="https://github.com/benkl/hygrometer-card">GitHub</a></p>
+      </header>
+      <section class="theme" id="light"></section>
+      <section class="theme dark" id="dark"></section>
+    </main>
+    <script type="module">
+      customElements.define(
+        "ha-card",
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: "open" }).innerHTML =
+              "<style>:host{display:block;background:var(--card-background-color);border-radius:12px;" +
+              "border:1px solid var(--divider-color);color:var(--primary-text-color)}</style><slot></slot>";
+          }
+        },
+      );
+      await import("./hygrometer-card.js");
+      await customElements.whenDefined("hygrometer-card");
+
+      const ROOMS = [
+        ["buro", "Büro", 22.5, 37.6, 1.2],
+        ["flur", "Flur", 21.9, 40.9, 0.6],
+        ["wohnzimmer", "Wohnzimmer", 22.3, 38.1, 0.9],
+        ["schlafzimmer", "Schlafzimmer", 21.0, 41.0, 1.6],
+        ["bad", "Bad", 21.8, 41.9, 0.8],
+        ["gastebad", "Gästebad", 22.0, 38.8, 0.5],
+      ];
+      const now = Date.now();
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const states = {};
+      const entities = {};
+      const devices = {};
+      const areas = {};
+      const history = {};
+      for (const [id, name, t, h, swing] of ROOMS) {
+        areas[id] = { name };
+        devices[id] = { name: `${name} Hygrometer`, area_id: id };
+        const rows = { t: [], h: [] };
+        for (let i = 0; i <= 288; i++) {
+          const ts = now - (288 - i) * 300e3;
+          const day = Math.sin(((ts / 3600e3) % 24) / 24 * Math.PI * 2 - 1.8);
+          const tv = t + day * swing + (rnd() - 0.5) * 0.15;
+          const shower = id.includes("bad") && i > 250 && i < 262 ? 14 * Math.sin(((i - 250) / 12) * Math.PI) : 0;
+          const hv = h - day * swing * 1.5 + (rnd() - 0.5) * 0.6 + shower;
+          rows.t.push({ s: tv.toFixed(2), lu: ts / 1000 });
+          rows.h.push({ s: hv.toFixed(1), lu: ts / 1000 });
+        }
+        for (const [m, cls, unit, rowsOf] of [["t", "temperature", "°C", rows.t], ["h", "humidity", "%", rows.h]]) {
+          const eid = `sensor.${id}_hygrometer_${cls}`;
+          entities[eid] = { device_id: id };
+          history[eid] = rowsOf;
+          states[eid] = {
+            entity_id: eid,
+            state: rowsOf.at(-1).s,
+            last_updated: new Date(now).toISOString(),
+            attributes: { device_class: cls, unit_of_measurement: unit, friendly_name: `${name} ${cls}` },
+          };
+        }
+      }
+      const hass = (language) => ({
+        locale: { language, time_format: "24" },
+        states,
+        entities,
+        devices,
+        areas,
+        callWS: async (msg) => Object.fromEntries(msg.entity_ids.map((id) => [id, history[id]])),
+      });
+      const room = (id) => ({ temperature: `sensor.${id}_hygrometer_temperature`, humidity: `sensor.${id}_hygrometer_humidity` });
+
+      const layouts = [
+        [{ rooms: [room("wohnzimmer")] }, { rooms: [room("bad")] }, { name: "Temperatur Süd", rooms: [{ ...room("schlafzimmer"), name: "Süd" }] }],
+        [{ title: "Innenräume", rooms: ROOMS.map(([id]) => room(id)) }],
+        [{ title: "Gleiche Skala", shared_scale: true, rooms: ROOMS.slice(0, 3).map(([id]) => room(id)) }],
+      ];
+      for (const [target, lang] of [["light", "de"], ["dark", "en"]]) {
+        const grid = document.createElement("div");
+        grid.className = "grid";
+        for (const group of layouts) {
+          const stack = document.createElement("div");
+          stack.className = "stack";
+          for (const config of group) {
+            const card = document.createElement("hygrometer-card");
+            card.setConfig(config);
+            stack.append(card);
+            card.hass = hass(lang);
+          }
+          grid.append(stack);
+        }
+        document.getElementById(target).append(grid);
+      }
+      const narrow = document.createElement("div");
+      narrow.style.cssText = "width:240px;margin-top:12px";
+      const card = document.createElement("hygrometer-card");
+      card.setConfig({ rooms: [room("flur")] });
+      narrow.append(card);
+      document.getElementById("light").append(narrow);
+      card.hass = hass("de");
+    </script>
+  </body>
+</html>

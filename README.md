@@ -1,0 +1,118 @@
+<h1 align="center">Hygrometer Card</h1>
+
+<p align="center">
+  <b>Compact temperature and humidity sparklines for Home Assistant.</b><br>
+  One quiet row per room: the current value and a smooth 24-hour curve, orange for temperature, light blue for humidity.
+</p>
+
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?logo=homeassistantcommunitystore&logoColor=white" alt="HACS Custom"></a>
+  <a href="https://github.com/benkl/hygrometer-card/releases"><img src="https://img.shields.io/github/v/release/benkl/hygrometer-card?display_name=tag&sort=semver" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-2024.4%2B-41BDF5?logo=homeassistant&logoColor=white" alt="Home Assistant 2024.4+">
+  <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="Zero dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/benkl/hygrometer-card" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=benkl&repository=hygrometer-card&category=plugin"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open this repository in HACS."></a>
+</p>
+
+![Hygrometer cards in the light theme: single rooms, all rooms, shared scale and a narrow card](docs/images/light.png)
+
+![The same cards in the dark theme](docs/images/dark.png)
+
+<p align="center"><sub>Demo data. A single room is one 60 px card; every further room adds a 44 px row.</sub></p>
+
+## Highlights
+
+- 📏 **Compact.** One room fits in about 60 px, half the height of a typical sensor graph card. Six rooms with a title fit in about 300 px.
+- 🎨 **Two colours, one glance.** Temperature in orange, humidity in light blue, both following your theme. Pick any other HA colour in the editor.
+- 🧭 **Hover or touch to read the past.** The value shows the reading at that point and the room name turns into the time.
+- 🏠 **One card per room, or one card for the whole home.** The same card handles both; the room name comes from the sensor's area.
+- 🧩 **Visual editor.** Pick a temperature sensor and the humidity sensor on the same device is filled in for you. **Add all hygrometers** finds every device that has both.
+- ⚖️ **Shared scale (optional).** Draw every room on the same axis to compare rooms instead of each room's own swing.
+- 🌍 **Localized** in English, German and French, with your Home Assistant number and time format.
+- ⚡ **Light.** One 31 KB file with no dependencies. It reads the recorder history once, then follows live state changes.
+
+## Installation
+
+### HACS (recommended)
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=benkl&repository=hygrometer-card&category=plugin)
+
+1. Click the button above, or go to **HACS → ⋮ → Custom repositories**, add
+   `https://github.com/benkl/hygrometer-card` and choose type **Dashboard**.
+2. Install **Hygrometer Card**. HACS adds the dashboard resource for you.
+3. Reload your browser, then edit a dashboard → **Add card** → **Hygrometer**.
+
+### Manual
+
+1. Download `hygrometer-card.js` from the [latest release](https://github.com/benkl/hygrometer-card/releases/latest)
+   into `config/www/`.
+2. **Settings → Dashboards → ⋮ → Resources → Add resource**:
+   URL `/local/hygrometer-card.js`, type **JavaScript module**.
+3. Reload your browser.
+
+## Configuration
+
+Use the visual editor, or YAML.
+
+One room:
+
+```yaml
+type: custom:hygrometer-card
+rooms:
+  - temperature: sensor.wohnzimmer_hygrometer_temperature
+    humidity: sensor.wohnzimmer_hygrometer_humidity
+```
+
+The whole home:
+
+```yaml
+type: custom:hygrometer-card
+title: Innenräume
+rooms:
+  - temperature: sensor.buro_hygrometer_temperature
+    humidity: sensor.buro_hygrometer_humidity
+  - name: Bathroom
+    temperature: sensor.bad_hygrometer_temperature
+    humidity: sensor.bad_hygrometer_humidity
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `rooms` | | List of rooms. Each has `temperature` and/or `humidity` (sensor entities) and an optional `name`. |
+| `title` | none | Heading above the rows. |
+| `hours` | `24` | Hours of history in the sparklines (1–168). |
+| `shared_scale` | `false` | Use one vertical scale per metric for all rooms. |
+| `show_names` | `true` | Show the room name column. |
+| `temperature_color` | `orange` | Any Home Assistant colour name (`red`, `deep-orange`, `primary` …) or CSS colour. |
+| `humidity_color` | `light-blue` | Same, for humidity. |
+
+A room's name defaults to its area, then its device name. A room with only one sensor shows just that metric.
+For a single room you may also write `temperature:`, `humidity:` and `name:` at the top level.
+
+Tap a value to open the sensor's more-info dialog with the full history.
+
+## How it works
+
+- **History:** one `history/history_during_period` request for all sensors of the card (minimal response, no attributes),
+  refreshed every 15 minutes. Live state changes are appended in between.
+- **Buckets:** the history is averaged into one point per ~5 px of sparkline width. Gaps repeat the last value, because
+  sensors only report changes.
+- **Curves:** monotone cubic interpolation, so the line is smooth but never overshoots a real reading.
+  A minimum range (1 °C, 4 %) keeps a steady room from looking noisy.
+- **Layout:** a container query stacks the room name above the metrics when the card is narrower than 300 px.
+
+## Development
+
+```bash
+npm install
+npm test          # unit tests (config, discovery, buckets, curves, translations)
+npm run build     # bundles src/ → dist/hygrometer-card.js (and the demo copy)
+cd docs && python3 -m http.server   # demo at http://localhost:8000
+```
+
+## License
+
+[MIT](LICENSE) © Benjamin Kleinert
