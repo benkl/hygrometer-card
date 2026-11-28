@@ -4,7 +4,9 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
 
 // src/config.js
 var METRICS = ["temperature", "humidity"];
+var LAYOUTS = ["rows", "combined"];
 var DEFAULTS = {
+  layout: "rows",
   title: "",
   hours: 24,
   shared_scale: false,
@@ -24,6 +26,7 @@ function normalizeConfig(config = {}) {
     ...DEFAULTS,
     ...rest,
     hours: Number.isFinite(hours) ? Math.min(168, Math.max(1, hours)) : DEFAULTS.hours,
+    layout: LAYOUTS.includes(rest.layout) ? rest.layout : DEFAULTS.layout,
     rooms: list.filter((r) => r && typeof r === "object").map((r) => {
       const room = {};
       if (r.name) room.name = String(r.name);
@@ -39,6 +42,18 @@ function colorValue(color, fallback) {
   if (c === "primary" || c === "accent") return `var(--${c}-color)`;
   if (/^[a-z]+(-[a-z]+)*$/.test(c)) return `var(--${c}-color, ${c.replace(/-/g, "")})`;
   return c;
+}
+var FAMILY = {
+  temperature: ["#d84315", "#ffb300"],
+  humidity: ["#3949ab", "#26c6da"]
+};
+function shade(metric, i, n) {
+  const base = `var(--hg-${metric})`;
+  if (n < 2) return base;
+  const p = i / (n - 1);
+  if (Math.abs(p - 0.5) < 0.01) return base;
+  const [from, to] = FAMILY[metric] ?? ["black", "white"];
+  return p < 0.5 ? `color-mix(in oklab, ${base}, ${from} ${Math.round((0.5 - p) * 2 * 80)}%)` : `color-mix(in oklab, ${base}, ${to} ${Math.round((p - 0.5) * 2 * 80)}%)`;
 }
 function areaName(hass, entityId) {
   const entry = hass?.entities?.[entityId];
@@ -90,6 +105,11 @@ var STRINGS = {
     card_name: "Hygrometer",
     card_description: "Compact temperature and humidity sparklines for one room or many.",
     no_rooms: "Add a room in the card editor.",
+    temperature: "Temperature",
+    humidity: "Humidity",
+    cfg_layout: "Layout",
+    layout_rows: "One row per room",
+    layout_combined: "Combined chart",
     now: "now",
     cfg_title: "Title (optional)",
     cfg_hours: "Hours shown",
@@ -111,6 +131,11 @@ var STRINGS = {
     card_name: "Hygrometer",
     card_description: "Kompakte Temperatur- und Feuchtigkeitskurven f\xFCr einen oder viele R\xE4ume.",
     no_rooms: "Im Karteneditor einen Raum hinzuf\xFCgen.",
+    temperature: "Temperatur",
+    humidity: "Feuchtigkeit",
+    cfg_layout: "Darstellung",
+    layout_rows: "Eine Zeile pro Raum",
+    layout_combined: "Gemeinsames Diagramm",
     now: "jetzt",
     cfg_title: "Titel (optional)",
     cfg_hours: "Angezeigte Stunden",
@@ -132,6 +157,11 @@ var STRINGS = {
     card_name: "Hygrom\xE8tre",
     card_description: "Courbes compactes de temp\xE9rature et d\u2019humidit\xE9 pour une ou plusieurs pi\xE8ces.",
     no_rooms: "Ajoutez une pi\xE8ce dans l\u2019\xE9diteur de carte.",
+    temperature: "Temp\xE9rature",
+    humidity: "Humidit\xE9",
+    cfg_layout: "Disposition",
+    layout_rows: "Une ligne par pi\xE8ce",
+    layout_combined: "Graphique commun",
     now: "maintenant",
     cfg_title: "Titre (facultatif)",
     cfg_hours: "Heures affich\xE9es",
@@ -437,6 +467,139 @@ ha-card {
   opacity: 1;
 }
 
+/* combined layout -------------------------------------------------------- */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 8px;
+}
+.top .title:empty {
+  padding: 0;
+}
+.top .when {
+  position: static;
+  opacity: 1;
+  font-size: 12px;
+  color: var(--secondary-text-color);
+  font-variant-numeric: tabular-nums;
+}
+.charts {
+  display: grid;
+  gap: 18px;
+  padding: 2px 0 8px;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--secondary-text-color);
+  white-space: nowrap;
+}
+.chart-label {
+  color: var(--c);
+  font-weight: 500;
+}
+.range {
+  font-variant-numeric: tabular-nums;
+}
+.plot {
+  display: block;
+  width: 100%;
+  height: 56px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.series {
+  transition: opacity 0.15s;
+}
+.series .line {
+  stroke-width: 1.5;
+}
+.series .area {
+  display: none;
+}
+.focused .series {
+  opacity: 0.15;
+}
+.focused .series.on {
+  opacity: 1;
+}
+.focused .series.on .area {
+  display: block;
+}
+.focused .series.on .line {
+  stroke-width: 2.25;
+}
+.combined.hover .cursor,
+.combined.hover .dot {
+  opacity: 1;
+}
+.focused.hover .series:not(.on) .dot {
+  opacity: 0;
+}
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  column-gap: 20px;
+  padding: 4px 0 2px;
+  border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+}
+.item {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  height: 26px;
+  font-size: 13px;
+  color: var(--primary-text-color);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.item:focus-visible {
+  outline: 2px solid var(--primary-color);
+  border-radius: 4px;
+}
+.focused .item:not(.on) {
+  opacity: 0.45;
+}
+.item .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.item.on .name {
+  font-weight: 600;
+}
+.swatch {
+  display: flex;
+  gap: 2px;
+}
+.swatch i {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+}
+.v {
+  min-width: 2.8em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.v.humidity {
+  color: var(--secondary-text-color);
+}
+@container (max-width: 340px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px;
+  }
+}
+
 /* narrow cards: room name above the two metrics */
 @container (max-width: 300px) {
   .row.labelled {
@@ -452,8 +615,9 @@ ha-card {
 `;
 
 // src/card.js
-var VERSION = "1.0.0";
+var VERSION = "1.1.0";
 var SPARK_HEIGHT = 26;
+var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
 var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var HygrometerCard = class extends HTMLElement {
@@ -501,6 +665,7 @@ var HygrometerCard = class extends HTMLElement {
   }
   getCardSize() {
     const rooms = this._config?.rooms.length || 1;
+    if (this._config?.layout === "combined") return 3 + Math.ceil(rooms / 4);
     return Math.ceil(rooms * 0.8) + (this._config?.title ? 1 : 0);
   }
   getGridOptions() {
@@ -576,12 +741,18 @@ var HygrometerCard = class extends HTMLElement {
     }).join("");
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "orange"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "light-blue"));
+    const combined = c.layout === "combined";
+    const top = combined ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>` : c.title ? `<div class="title">${esc(c.title)}</div>` : "";
+    const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
-      <ha-card>
-        ${c.title ? `<div class="title">${esc(c.title)}</div>` : ""}
-        ${c.rooms.length ? rows : `<div class="empty">${esc(t(this._hass, "no_rooms"))}</div>`}
+      <ha-card class="${combined ? "combined" : "rows"}">
+        ${top}
+        ${c.rooms.length ? body : `<div class="empty">${esc(t(this._hass, "no_rooms"))}</div>`}
       </ha-card>`;
     this._geometry.clear();
+    this._focus = null;
+    this._hoverFraction = null;
+    if (combined) this._wireCombined();
     for (const button of this.shadowRoot.querySelectorAll(".metric")) {
       button.addEventListener("click", () => this._moreInfo(button.dataset.entity));
       const svg = button.querySelector("svg");
@@ -604,6 +775,10 @@ var HygrometerCard = class extends HTMLElement {
     if (!c || !hass) return;
     const end = Date.now();
     const start = end - c.hours * 36e5;
+    if (c.layout === "combined") {
+      this._renderCombined(start, end);
+      return;
+    }
     const items = [];
     for (const row of this.shadowRoot.querySelectorAll(".row")) {
       const room = c.rooms[+row.dataset.room];
@@ -678,6 +853,136 @@ var HygrometerCard = class extends HTMLElement {
     if (!row.querySelector(".metric.hover")) row.classList.remove("hover");
     this._showCurrent(button);
   }
+  // --- combined layout: one chart per metric, every room a line ---------------
+  _combinedHtml(c) {
+    const n = c.rooms.length;
+    const metrics = METRICS.filter((m) => c.rooms.some((r) => r[m]));
+    const charts = metrics.map(
+      (m) => `<div class="chart ${m}" data-metric="${m}">
+          <div class="chart-head"><span class="chart-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
+          <svg class="plot" height="${PLOT_HEIGHT}" aria-hidden="true">
+            ${c.rooms.map(
+        (r, i) => r[m] ? `<g class="series" data-room="${i}" style="--c:${shade(m, i, n)}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>` : ""
+      ).join("")}
+            <line class="cursor" y1="0" y2="${PLOT_HEIGHT}"></line>
+          </svg>
+        </div>`
+    ).join("");
+    const legend = c.rooms.map(
+      (r, i) => `<button class="item" type="button" data-room="${i}">
+          <span class="swatch">${metrics.map((m) => `<i style="background:${r[m] ? shade(m, i, n) : "transparent"}"></i>`).join("")}</span>
+          <span class="name"></span>
+          ${metrics.map((m) => `<span class="v ${m}" data-metric="${m}"></span>`).join("")}
+        </button>`
+    ).join("");
+    return `<div class="charts" style="grid-template-columns:repeat(${metrics.length}, minmax(0, 1fr))">${charts}</div>
+      <div class="legend">${legend}</div>`;
+  }
+  _wireCombined() {
+    const root = this.shadowRoot;
+    for (const svg of root.querySelectorAll(".plot")) {
+      svg.addEventListener("pointermove", (ev) => {
+        const box = svg.getBoundingClientRect();
+        this._hoverCombined(Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)));
+      });
+      svg.addEventListener("pointerleave", () => this._hoverCombined(null));
+    }
+    for (const item of root.querySelectorAll(".item")) {
+      const i = +item.dataset.room;
+      item.addEventListener("pointerenter", (ev) => ev.pointerType === "mouse" && this._highlight(i));
+      item.addEventListener("pointerleave", () => this._highlight(this._focus));
+      item.addEventListener("click", () => {
+        this._focus = this._focus === i ? null : i;
+        this._highlight(this._focus);
+      });
+    }
+  }
+  _highlight(i) {
+    const on = i !== null && i !== void 0;
+    this.shadowRoot.querySelector("ha-card").classList.toggle("focused", on);
+    for (const el of this.shadowRoot.querySelectorAll(".series, .item")) {
+      el.classList.toggle("on", on && +el.dataset.room === i);
+    }
+  }
+  _renderCombined(start, end) {
+    const c = this._config;
+    const hass = this._hass;
+    this._combined = { charts: [] };
+    for (const chart of this.shadowRoot.querySelectorAll(".chart")) {
+      const metric = chart.dataset.metric;
+      const svg = chart.querySelector(".plot");
+      const width = svg.getBoundingClientRect().width || 200;
+      const n = Math.max(8, Math.min(144, Math.round(width / 4)));
+      const series = [...chart.querySelectorAll(".series")].map((g) => {
+        const room = +g.dataset.room;
+        const values = bucket(this._points.get(c.rooms[room][metric]) ?? [], start, end, n);
+        return { g, room, values };
+      });
+      const range = mergeExtents(series.map((s) => extent(s.values, 0)));
+      const scale = range ? extent(range, MIN_SPAN[metric]) : null;
+      svg.setAttribute("viewBox", `0 0 ${width} ${PLOT_HEIGHT}`);
+      for (const s of series) {
+        const geo = sparkPaths(s.values, width, PLOT_HEIGHT, scale);
+        s.points = geo.points;
+        s.g.querySelector(".line").setAttribute("d", geo.line);
+        s.g.querySelector(".area").setAttribute("d", geo.area);
+      }
+      const unit = hass.states[c.rooms.find((r) => r[metric])?.[metric]]?.attributes?.unit_of_measurement ?? "";
+      chart.querySelector(".range").textContent = range ? `${formatNumber(hass, range[0], DECIMALS[metric])}\u2013${formatNumber(hass, range[1], DECIMALS[metric])} ${unit}` : "";
+      const step = (end - start) / n;
+      const times = Array.from({ length: n }, (_, i) => start + (i + 1) * step);
+      this._combined.charts.push({ metric, svg, width, series, n, times });
+    }
+    for (const item of this.shadowRoot.querySelectorAll(".item")) {
+      item.querySelector(".name").textContent = roomName(hass, c.rooms[+item.dataset.room]);
+    }
+    this._hoverCombined(this._hoverFraction ?? null);
+  }
+  _fmt(metric, value) {
+    if (value === null || value === void 0 || !Number.isFinite(value)) return "\u2013";
+    return `${formatNumber(this._hass, value, DECIMALS[metric])}${metric === "temperature" ? "\xB0" : " %"}`;
+  }
+  _hoverCombined(fraction) {
+    this._hoverFraction = fraction;
+    const root = this.shadowRoot;
+    const rooms = this._config.rooms;
+    const hovering = fraction !== null;
+    root.querySelector("ha-card").classList.toggle("hover", hovering);
+    const values = /* @__PURE__ */ new Map();
+    let time = "";
+    for (const chart of this._combined?.charts ?? []) {
+      const i = Math.round((fraction ?? 1) * (chart.n - 1));
+      const x = i / Math.max(1, chart.n - 1) * chart.width;
+      for (const s of chart.series) {
+        const point = s.points?.[i];
+        const dot = s.g.querySelector(".dot");
+        dot.style.display = point ? "" : "none";
+        if (point) {
+          dot.setAttribute("cx", point[0]);
+          dot.setAttribute("cy", point[1]);
+        }
+        values.set(`${s.room}|${chart.metric}`, s.values[i]);
+      }
+      const cursor = chart.svg.querySelector(".cursor");
+      cursor.setAttribute("x1", x);
+      cursor.setAttribute("x2", x);
+      if (hovering && !time) time = i === chart.n - 1 ? t(this._hass, "now") : formatTime(this._hass, chart.times[i]);
+    }
+    const when = root.querySelector(".top .when");
+    if (when) when.textContent = time;
+    for (const item of root.querySelectorAll(".item")) {
+      const room = rooms[+item.dataset.room];
+      for (const v of item.querySelectorAll(".v")) {
+        const metric = v.dataset.metric;
+        if (!room[metric]) {
+          v.textContent = "";
+          continue;
+        }
+        const live = parseFloat(this._hass?.states?.[room[metric]]?.state);
+        v.textContent = this._fmt(metric, hovering ? values.get(`${item.dataset.room}|${metric}`) : live);
+      }
+    }
+  }
   _moreInfo(entityId) {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
   }
@@ -716,6 +1021,18 @@ var HygrometerCardEditor = class extends HTMLElement {
   }
   _generalSchema() {
     return [
+      {
+        name: "layout",
+        selector: {
+          select: {
+            mode: "box",
+            options: [
+              { value: "rows", label: t(this._hass, "layout_rows") },
+              { value: "combined", label: t(this._hass, "layout_combined") }
+            ]
+          }
+        }
+      },
       { name: "title", selector: { text: {} } },
       {
         type: "grid",

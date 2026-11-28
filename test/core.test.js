@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colorValue, normalizeConfig, pairRooms, partnerOf, roomName, stubConfig } from "../src/config.js";
+import { colorValue, normalizeConfig, pairRooms, partnerOf, roomName, shade, stubConfig } from "../src/config.js";
 import { STRINGS, formatNumber } from "../src/i18n.js";
 import { bucket, extent, mergeExtents, monotonePath, sparkPaths, toPoints } from "../src/spark.js";
 
@@ -38,6 +38,18 @@ test("config: rooms list, single-room shorthand and defaults", () => {
   assert.equal(s.hours, 168);
   assert.equal(normalizeConfig({}).rooms.length, 0);
   assert.throws(() => normalizeConfig("nope"));
+  assert.equal(normalizeConfig({}).layout, "rows");
+  assert.equal(normalizeConfig({ layout: "combined" }).layout, "combined");
+  assert.equal(normalizeConfig({ layout: "bogus" }).layout, "rows");
+});
+
+test("combined chart shades stay in the metric's colour family", () => {
+  assert.equal(shade("temperature", 0, 1), "var(--hg-temperature)");
+  const all = Array.from({ length: 6 }, (_, i) => shade("humidity", i, 6));
+  assert.equal(new Set(all).size, 6, "every room gets its own shade");
+  assert.ok(all.every((c) => c.includes("var(--hg-humidity)")));
+  assert.match(all[0], /#3949ab/);
+  assert.match(all[5], /#26c6da/);
 });
 
 test("colours: HA names map to theme variables, CSS passes through", () => {

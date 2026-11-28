@@ -139,7 +139,10 @@
 
       const layouts = [
         [{ rooms: [room("wohnzimmer")] }, { rooms: [room("bad")] }, { name: "Temperatur Süd", rooms: [{ ...room("schlafzimmer"), name: "Süd" }] }],
-        [{ title: "Innenräume", rooms: ROOMS.map(([id]) => room(id)) }],
+        [
+          { layout: "combined", title: "Innenräume", rooms: ROOMS.map(([id]) => room(id)) },
+          { title: "Innenräume", rooms: ROOMS.map(([id]) => room(id)) },
+        ],
         [{ title: "Gleiche Skala", shared_scale: true, rooms: ROOMS.slice(0, 3).map(([id]) => room(id)) }],
       ];
       for (const [target, lang] of [["light", "de"], ["dark", "en"]]) {

@@ -2,7 +2,10 @@
 
 export const METRICS = ["temperature", "humidity"];
 
+export const LAYOUTS = ["rows", "combined"];
+
 export const DEFAULTS = {
+  layout: "rows",
   title: "",
   hours: 24,
   shared_scale: false,
@@ -31,6 +34,7 @@ export function normalizeConfig(config = {}) {
     ...DEFAULTS,
     ...rest,
     hours: Number.isFinite(hours) ? Math.min(168, Math.max(1, hours)) : DEFAULTS.hours,
+    layout: LAYOUTS.includes(rest.layout) ? rest.layout : DEFAULTS.layout,
     rooms: list
       .filter((r) => r && typeof r === "object")
       .map((r) => {
@@ -51,6 +55,28 @@ export function colorValue(color, fallback) {
   if (c === "primary" || c === "accent") return `var(--${c}-color)`;
   if (/^[a-z]+(-[a-z]+)*$/.test(c)) return `var(--${c}-color, ${c.replace(/-/g, "")})`;
   return c;
+}
+
+/** Neighbouring hues per metric: warm for temperature, cool for humidity. */
+export const FAMILY = {
+  temperature: ["#d84315", "#ffb300"],
+  humidity: ["#3949ab", "#26c6da"],
+};
+
+/**
+ * Colour of room i of n in the combined chart: the metric's colour blended towards a
+ * neighbouring hue (deep orange → orange → amber, indigo → light blue → cyan), so every room
+ * gets its own line while temperature stays warm and humidity cool.
+ */
+export function shade(metric, i, n) {
+  const base = `var(--hg-${metric})`;
+  if (n < 2) return base;
+  const p = i / (n - 1);
+  if (Math.abs(p - 0.5) < 0.01) return base;
+  const [from, to] = FAMILY[metric] ?? ["black", "white"];
+  return p < 0.5
+    ? `color-mix(in oklab, ${base}, ${from} ${Math.round((0.5 - p) * 2 * 80)}%)`
+    : `color-mix(in oklab, ${base}, ${to} ${Math.round((p - 0.5) * 2 * 80)}%)`;
 }
 
 export function areaName(hass, entityId) {

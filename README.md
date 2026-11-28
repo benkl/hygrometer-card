@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Compact temperature and humidity sparklines for Home Assistant.</b><br>
-  One quiet row per room: the current value and a smooth 24-hour curve, orange for temperature, light blue for humidity.
+  One quiet row per room, or every room in one combined chart: orange for temperature, light blue for humidity.
 </p>
 
 <p align="center">
@@ -17,11 +17,11 @@
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=benkl&repository=hygrometer-card&category=plugin"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open this repository in HACS."></a>
 </p>
 
-![Hygrometer cards in the light theme: single rooms, all rooms, shared scale and a narrow card](docs/images/light.png)
+![Hygrometer cards in the light theme: single rooms, the combined chart, all rooms as rows, shared scale and a narrow card](docs/images/light.png)
 
 ![The same cards in the dark theme](docs/images/dark.png)
 
-<p align="center"><sub>Demo data. A single room is one 60 px card; every further room adds a 44 px row.</sub></p>
+<p align="center"><sub>Demo data. A single room is one 60 px card; every further room adds a 44 px row. The combined chart fits six rooms in about 220 px.</sub></p>
 
 ## Highlights
 
@@ -29,6 +29,9 @@
 - 🎨 **Two colours, one glance.** Temperature in orange, humidity in light blue, both following your theme. Pick any other HA colour in the editor.
 - 🧭 **Hover or touch to read the past.** The value shows the reading at that point and the room name turns into the time.
 - 🏠 **One card per room, or one card for the whole home.** The same card handles both; the room name comes from the sensor's area.
+- 📈 **Combined chart.** `layout: combined` draws every room into one temperature and one humidity chart, each room in its own
+  shade (deep orange → amber, indigo → cyan), with a legend of current values. Tap a room to highlight its lines; hover or
+  touch the chart to read every room at that time.
 - 🧩 **Visual editor.** Pick a temperature sensor and the humidity sensor on the same device is filled in for you. **Add all hygrometers** finds every device that has both.
 - ⚖️ **Shared scale (optional).** Draw every room on the same axis to compare rooms instead of each room's own swing.
 - 🌍 **Localized** in English, German and French, with your Home Assistant number and time format.
@@ -66,7 +69,7 @@ rooms:
     humidity: sensor.wohnzimmer_hygrometer_humidity
 ```
 
-The whole home:
+The whole home, one row per room:
 
 ```yaml
 type: custom:hygrometer-card
@@ -81,18 +84,32 @@ rooms:
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `layout` | `rows` | `rows`: one row per room with its own sparklines. `combined`: one chart per metric with every room as a line, plus a legend. |
 | `rooms` | | List of rooms. Each has `temperature` and/or `humidity` (sensor entities) and an optional `name`. |
 | `title` | none | Heading above the rows. |
 | `hours` | `24` | Hours of history in the sparklines (1–168). |
-| `shared_scale` | `false` | Use one vertical scale per metric for all rooms. |
-| `show_names` | `true` | Show the room name column. |
+| `shared_scale` | `false` | Rows layout: use one vertical scale per metric for all rooms. The combined chart always shares its scale. |
+| `show_names` | `true` | Rows layout: show the room name column. |
 | `temperature_color` | `orange` | Any Home Assistant colour name (`red`, `deep-orange`, `primary` …) or CSS colour. |
 | `humidity_color` | `light-blue` | Same, for humidity. |
 
 A room's name defaults to its area, then its device name. A room with only one sensor shows just that metric.
 For a single room you may also write `temperature:`, `humidity:` and `name:` at the top level.
 
-Tap a value to open the sensor's more-info dialog with the full history.
+The same rooms as one combined chart:
+
+```yaml
+type: custom:hygrometer-card
+layout: combined
+title: Innenräume
+rooms:
+  - temperature: sensor.buro_hygrometer_temperature
+    humidity: sensor.buro_hygrometer_humidity
+  - temperature: sensor.bad_hygrometer_temperature
+    humidity: sensor.bad_hygrometer_humidity
+```
+
+In the rows layout, tap a value to open the sensor's more-info dialog with the full history.
 
 ## How it works
 
@@ -102,7 +119,7 @@ Tap a value to open the sensor's more-info dialog with the full history.
   sensors only report changes.
 - **Curves:** monotone cubic interpolation, so the line is smooth but never overshoots a real reading.
   A minimum range (1 °C, 4 %) keeps a steady room from looking noisy.
-- **Layout:** a container query stacks the room name above the metrics when the card is narrower than 300 px.
+- **Layout:** container queries stack the room name above the metrics below 300 px, and the two combined charts below 340 px.
 
 ## Development
 

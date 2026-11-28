@@ -1,11 +1,12 @@
-import { DECIMALS, METRICS, MIN_SPAN, colorValue, normalizeConfig, roomName, stubConfig } from "./config.js";
+import { DECIMALS, METRICS, MIN_SPAN, colorValue, normalizeConfig, roomName, shade, stubConfig } from "./config.js";
 import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 const SPARK_HEIGHT = 26;
+const PLOT_HEIGHT = 56;
 const REFETCH_MS = 15 * 60 * 1000;
 
 const esc = (s) =>
@@ -64,6 +65,7 @@ export class HygrometerCard extends HTMLElement {
 
   getCardSize() {
     const rooms = this._config?.rooms.length || 1;
+    if (this._config?.layout === "combined") return 3 + Math.ceil(rooms / 4);
     return Math.ceil(rooms * 0.8) + (this._config?.title ? 1 : 0);
   }
 
@@ -150,12 +152,22 @@ export class HygrometerCard extends HTMLElement {
       .join("");
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "orange"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "light-blue"));
+    const combined = c.layout === "combined";
+    const top = combined
+      ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>`
+      : c.title
+        ? `<div class="title">${esc(c.title)}</div>`
+        : "";
+    const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
-      <ha-card>
-        ${c.title ? `<div class="title">${esc(c.title)}</div>` : ""}
-        ${c.rooms.length ? rows : `<div class="empty">${esc(t(this._hass, "no_rooms"))}</div>`}
+      <ha-card class="${combined ? "combined" : "rows"}">
+        ${top}
+        ${c.rooms.length ? body : `<div class="empty">${esc(t(this._hass, "no_rooms"))}</div>`}
       </ha-card>`;
     this._geometry.clear();
+    this._focus = null;
+    this._hoverFraction = null;
+    if (combined) this._wireCombined();
     for (const button of this.shadowRoot.querySelectorAll(".metric")) {
       button.addEventListener("click", () => this._moreInfo(button.dataset.entity));
       const svg = button.querySelector("svg");
@@ -180,6 +192,10 @@ export class HygrometerCard extends HTMLElement {
     if (!c || !hass) return;
     const end = Date.now();
     const start = end - c.hours * 3600e3;
+    if (c.layout === "combined") {
+      this._renderCombined(start, end);
+      return;
+    }
 
     // bucket every series to its own width first, so a shared scale can be computed per metric
     const items = [];
@@ -264,6 +280,153 @@ export class HygrometerCard extends HTMLElement {
     const row = button.closest(".row");
     if (!row.querySelector(".metric.hover")) row.classList.remove("hover");
     this._showCurrent(button);
+  }
+
+  // --- combined layout: one chart per metric, every room a line ---------------
+
+  _combinedHtml(c) {
+    const n = c.rooms.length;
+    const metrics = METRICS.filter((m) => c.rooms.some((r) => r[m]));
+    const charts = metrics
+      .map(
+        (m) => `<div class="chart ${m}" data-metric="${m}">
+          <div class="chart-head"><span class="chart-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
+          <svg class="plot" height="${PLOT_HEIGHT}" aria-hidden="true">
+            ${c.rooms
+              .map((r, i) =>
+                r[m]
+                  ? `<g class="series" data-room="${i}" style="--c:${shade(m, i, n)}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>`
+                  : "",
+              )
+              .join("")}
+            <line class="cursor" y1="0" y2="${PLOT_HEIGHT}"></line>
+          </svg>
+        </div>`,
+      )
+      .join("");
+    const legend = c.rooms
+      .map(
+        (r, i) => `<button class="item" type="button" data-room="${i}">
+          <span class="swatch">${metrics.map((m) => `<i style="background:${r[m] ? shade(m, i, n) : "transparent"}"></i>`).join("")}</span>
+          <span class="name"></span>
+          ${metrics.map((m) => `<span class="v ${m}" data-metric="${m}"></span>`).join("")}
+        </button>`,
+      )
+      .join("");
+    return `<div class="charts" style="grid-template-columns:repeat(${metrics.length}, minmax(0, 1fr))">${charts}</div>
+      <div class="legend">${legend}</div>`;
+  }
+
+  _wireCombined() {
+    const root = this.shadowRoot;
+    for (const svg of root.querySelectorAll(".plot")) {
+      svg.addEventListener("pointermove", (ev) => {
+        const box = svg.getBoundingClientRect();
+        this._hoverCombined(Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)));
+      });
+      svg.addEventListener("pointerleave", () => this._hoverCombined(null));
+    }
+    for (const item of root.querySelectorAll(".item")) {
+      const i = +item.dataset.room;
+      item.addEventListener("pointerenter", (ev) => ev.pointerType === "mouse" && this._highlight(i));
+      item.addEventListener("pointerleave", () => this._highlight(this._focus));
+      item.addEventListener("click", () => {
+        this._focus = this._focus === i ? null : i;
+        this._highlight(this._focus);
+      });
+    }
+  }
+
+  _highlight(i) {
+    const on = i !== null && i !== undefined;
+    this.shadowRoot.querySelector("ha-card").classList.toggle("focused", on);
+    for (const el of this.shadowRoot.querySelectorAll(".series, .item")) {
+      el.classList.toggle("on", on && +el.dataset.room === i);
+    }
+  }
+
+  _renderCombined(start, end) {
+    const c = this._config;
+    const hass = this._hass;
+    this._combined = { charts: [] };
+    for (const chart of this.shadowRoot.querySelectorAll(".chart")) {
+      const metric = chart.dataset.metric;
+      const svg = chart.querySelector(".plot");
+      const width = svg.getBoundingClientRect().width || 200;
+      const n = Math.max(8, Math.min(144, Math.round(width / 4)));
+      const series = [...chart.querySelectorAll(".series")].map((g) => {
+        const room = +g.dataset.room;
+        const values = bucket(this._points.get(c.rooms[room][metric]) ?? [], start, end, n);
+        return { g, room, values };
+      });
+      const range = mergeExtents(series.map((s) => extent(s.values, 0)));
+      const scale = range ? extent(range, MIN_SPAN[metric]) : null;
+      svg.setAttribute("viewBox", `0 0 ${width} ${PLOT_HEIGHT}`);
+      for (const s of series) {
+        const geo = sparkPaths(s.values, width, PLOT_HEIGHT, scale);
+        s.points = geo.points;
+        s.g.querySelector(".line").setAttribute("d", geo.line);
+        s.g.querySelector(".area").setAttribute("d", geo.area);
+      }
+      const unit = hass.states[c.rooms.find((r) => r[metric])?.[metric]]?.attributes?.unit_of_measurement ?? "";
+      chart.querySelector(".range").textContent = range
+        ? `${formatNumber(hass, range[0], DECIMALS[metric])}–${formatNumber(hass, range[1], DECIMALS[metric])} ${unit}`
+        : "";
+      const step = (end - start) / n;
+      const times = Array.from({ length: n }, (_, i) => start + (i + 1) * step);
+      this._combined.charts.push({ metric, svg, width, series, n, times });
+    }
+    for (const item of this.shadowRoot.querySelectorAll(".item")) {
+      item.querySelector(".name").textContent = roomName(hass, c.rooms[+item.dataset.room]);
+    }
+    this._hoverCombined(this._hoverFraction ?? null);
+  }
+
+  _fmt(metric, value) {
+    if (value === null || value === undefined || !Number.isFinite(value)) return "–";
+    return `${formatNumber(this._hass, value, DECIMALS[metric])}${metric === "temperature" ? "°" : " %"}`;
+  }
+
+  _hoverCombined(fraction) {
+    this._hoverFraction = fraction;
+    const root = this.shadowRoot;
+    const rooms = this._config.rooms;
+    const hovering = fraction !== null;
+    root.querySelector("ha-card").classList.toggle("hover", hovering);
+    const values = new Map(); // "room|metric" → value
+    let time = "";
+    for (const chart of this._combined?.charts ?? []) {
+      const i = Math.round((fraction ?? 1) * (chart.n - 1));
+      const x = (i / Math.max(1, chart.n - 1)) * chart.width;
+      for (const s of chart.series) {
+        const point = s.points?.[i];
+        const dot = s.g.querySelector(".dot");
+        dot.style.display = point ? "" : "none";
+        if (point) {
+          dot.setAttribute("cx", point[0]);
+          dot.setAttribute("cy", point[1]);
+        }
+        values.set(`${s.room}|${chart.metric}`, s.values[i]);
+      }
+      const cursor = chart.svg.querySelector(".cursor");
+      cursor.setAttribute("x1", x);
+      cursor.setAttribute("x2", x);
+      if (hovering && !time) time = i === chart.n - 1 ? t(this._hass, "now") : formatTime(this._hass, chart.times[i]);
+    }
+    const when = root.querySelector(".top .when");
+    if (when) when.textContent = time;
+    for (const item of root.querySelectorAll(".item")) {
+      const room = rooms[+item.dataset.room];
+      for (const v of item.querySelectorAll(".v")) {
+        const metric = v.dataset.metric;
+        if (!room[metric]) {
+          v.textContent = "";
+          continue;
+        }
+        const live = parseFloat(this._hass?.states?.[room[metric]]?.state);
+        v.textContent = this._fmt(metric, hovering ? values.get(`${item.dataset.room}|${metric}`) : live);
+      }
+    }
   }
 
   _moreInfo(entityId) {

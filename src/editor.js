@@ -36,6 +36,18 @@ export class HygrometerCardEditor extends HTMLElement {
 
   _generalSchema() {
     return [
+      {
+        name: "layout",
+        selector: {
+          select: {
+            mode: "box",
+            options: [
+              { value: "rows", label: t(this._hass, "layout_rows") },
+              { value: "combined", label: t(this._hass, "layout_combined") },
+            ],
+          },
+        },
+      },
       { name: "title", selector: { text: {} } },
       {
         type: "grid",
