@@ -612,6 +612,7 @@ ha-card {
 }
 .value {
   flex: none;
+  font-variant-numeric: tabular-nums;
   min-width: 3.3em;
   font-size: var(--bk-text-value);
   font-weight: var(--bk-weight-medium);
@@ -684,9 +685,8 @@ ha-card {
 .top .title:empty {
   padding: 0;
 }
-.top .when {
-  font-size: var(--bk-text-small);
-  color: var(--secondary-text-color);
+.range.time {
+  color: var(--primary-text-color);
 }
 .charts {
   display: grid;
@@ -695,6 +695,7 @@ ha-card {
 }
 .chart-head {
   display: flex;
+  height: 16px;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--bk-space-2);
@@ -702,6 +703,7 @@ ha-card {
   font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .chart-label {
   font-size: var(--bk-text-micro);
@@ -793,7 +795,8 @@ ha-card {
   border-radius: 50%;
 }
 .v {
-  min-width: 2.8em;
+  min-width: 3.4em;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .v.humidity {
@@ -826,7 +829,7 @@ ha-card {
 `;
 
 // src/card.js
-var VERSION = "1.3.1";
+var VERSION = "1.3.2";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
@@ -958,7 +961,7 @@ var HygrometerCard = class extends HTMLElement {
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
-    const top = combined ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>` : c.title ? `<div class="title">${esc(c.title)}</div>` : "";
+    const top = combined ? `<div class="top"><span class="title">${esc(c.title)}</span></div>` : c.title ? `<div class="title">${esc(c.title)}</div>` : "";
     const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
       <ha-card class="${combined ? "combined" : "rows"}">
@@ -1155,10 +1158,10 @@ var HygrometerCard = class extends HTMLElement {
         s.g.querySelector(".area").setAttribute("d", geo.area);
       }
       const unit = hass.states[c.rooms.find((r) => r[metric])?.[metric]]?.attributes?.unit_of_measurement ?? "";
-      chart.querySelector(".range").textContent = range ? `${formatNumber(hass, range[0], DECIMALS[metric])}\u2013${formatNumber(hass, range[1], DECIMALS[metric])} ${unit}` : "";
+      const rangeText = range ? `${formatNumber(hass, range[0], DECIMALS[metric])}\u2013${formatNumber(hass, range[1], DECIMALS[metric])} ${unit}` : "";
       const step = (end - start) / n;
       const times = Array.from({ length: n }, (_, i) => start + (i + 1) * step);
-      this._combined.charts.push({ metric, svg, width, series, n, times });
+      this._combined.charts.push({ metric, svg, width, series, n, times, head: chart.querySelector(".range"), rangeText });
     }
     for (const item of this.shadowRoot.querySelectorAll(".item")) {
       item.querySelector(".name").textContent = roomName(hass, c.rooms[+item.dataset.room]);
@@ -1194,9 +1197,9 @@ var HygrometerCard = class extends HTMLElement {
       cursor.setAttribute("x1", x);
       cursor.setAttribute("x2", x);
       if (hovering && !time) time = i === chart.n - 1 ? t(this._hass, "now") : formatTime(this._hass, chart.times[i]);
+      chart.head.textContent = hovering ? time : chart.rangeText;
+      chart.head.classList.toggle("time", hovering);
     }
-    const when = root.querySelector(".top .when");
-    if (when) when.textContent = time;
     for (const item of root.querySelectorAll(".item")) {
       const room = rooms[+item.dataset.room];
       for (const v of item.querySelectorAll(".v")) {

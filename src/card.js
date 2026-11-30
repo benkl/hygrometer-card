@@ -15,7 +15,7 @@ import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.3.1";
+export const VERSION = "1.3.2";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;
@@ -173,7 +173,7 @@ export class HygrometerCard extends HTMLElement {
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
     const top = combined
-      ? `<div class="top"><span class="title">${esc(c.title)}</span><span class="when"></span></div>`
+      ? `<div class="top"><span class="title">${esc(c.title)}</span></div>`
       : c.title
         ? `<div class="title">${esc(c.title)}</div>`
         : "";
@@ -403,12 +403,13 @@ export class HygrometerCard extends HTMLElement {
         s.g.querySelector(".area").setAttribute("d", geo.area);
       }
       const unit = hass.states[c.rooms.find((r) => r[metric])?.[metric]]?.attributes?.unit_of_measurement ?? "";
-      chart.querySelector(".range").textContent = range
+      // idle: min–max range; while hovering the same slot shows the time (no layout shift)
+      const rangeText = range
         ? `${formatNumber(hass, range[0], DECIMALS[metric])}–${formatNumber(hass, range[1], DECIMALS[metric])} ${unit}`
         : "";
       const step = (end - start) / n;
       const times = Array.from({ length: n }, (_, i) => start + (i + 1) * step);
-      this._combined.charts.push({ metric, svg, width, series, n, times });
+      this._combined.charts.push({ metric, svg, width, series, n, times, head: chart.querySelector(".range"), rangeText });
     }
     for (const item of this.shadowRoot.querySelectorAll(".item")) {
       item.querySelector(".name").textContent = roomName(hass, c.rooms[+item.dataset.room]);
@@ -446,9 +447,9 @@ export class HygrometerCard extends HTMLElement {
       cursor.setAttribute("x1", x);
       cursor.setAttribute("x2", x);
       if (hovering && !time) time = i === chart.n - 1 ? t(this._hass, "now") : formatTime(this._hass, chart.times[i]);
+      chart.head.textContent = hovering ? time : chart.rangeText;
+      chart.head.classList.toggle("time", hovering);
     }
-    const when = root.querySelector(".top .when");
-    if (when) when.textContent = time;
     for (const item of root.querySelectorAll(".item")) {
       const room = rooms[+item.dataset.room];
       for (const v of item.querySelectorAll(".v")) {

@@ -117,6 +117,7 @@ ha-card {
 }
 .value {
   flex: none;
+  font-variant-numeric: tabular-nums;
   min-width: 3.3em;
   font-size: var(--bk-text-value);
   font-weight: var(--bk-weight-medium);
@@ -189,9 +190,8 @@ ha-card {
 .top .title:empty {
   padding: 0;
 }
-.top .when {
-  font-size: var(--bk-text-small);
-  color: var(--secondary-text-color);
+.range.time {
+  color: var(--primary-text-color);
 }
 .charts {
   display: grid;
@@ -200,6 +200,7 @@ ha-card {
 }
 .chart-head {
   display: flex;
+  height: 16px;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--bk-space-2);
@@ -207,6 +208,7 @@ ha-card {
   font-size: var(--bk-text-small);
   color: var(--secondary-text-color);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .chart-label {
   font-size: var(--bk-text-micro);
@@ -298,7 +300,8 @@ ha-card {
   border-radius: 50%;
 }
 .v {
-  min-width: 2.8em;
+  min-width: 3.4em;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .v.humidity {
