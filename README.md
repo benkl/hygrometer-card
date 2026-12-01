@@ -1,10 +1,18 @@
-# Hygrometer Card
+<p align="center">
+  <img src="docs/images/logo.png" width="128" height="128" alt="Hygrometer Card logo">
+</p>
 
-Compact temperature and humidity sparklines for Home Assistant: one quiet row per room, or every room in one chart.
+<h1 align="center">Hygrometer Card</h1>
 
-[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
-[![Release](https://img.shields.io/github/v/release/benkl/hygrometer-card?sort=semver)](https://github.com/benkl/hygrometer-card/releases)
-[![License](https://img.shields.io/github/license/benkl/hygrometer-card)](LICENSE)
+<p align="center">
+  Compact temperature and humidity sparklines for Home Assistant: one quiet row per room, or every room in one chart.
+</p>
+
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=white" alt="HACS"></a>
+  <a href="https://github.com/benkl/hygrometer-card/releases"><img src="https://img.shields.io/github/v/release/benkl/hygrometer-card?sort=semver" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/benkl/hygrometer-card" alt="License"></a>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png">
