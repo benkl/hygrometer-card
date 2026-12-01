@@ -64,7 +64,14 @@ export class HygrometerCardEditor extends HTMLElement {
             },
           ]
         : []),
-      { name: "title", selector: { text: {} } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "title", selector: { text: {} } },
+          { name: "icon", selector: { icon: { placeholder: "mdi:thermometer-water" } } },
+        ],
+      },
       {
         type: "grid",
         name: "",
@@ -121,7 +128,8 @@ export class HygrometerCardEditor extends HTMLElement {
       const style = document.createElement("style");
       style.textContent = EDITOR_CSS;
       this._general = document.createElement("ha-form");
-      this._general.computeLabel = this._label;
+      // "icon" here is the title icon; rooms have their own icon field with the same name
+      this._general.computeLabel = (s) => (s.name === "icon" ? t(this._hass, "cfg_title_icon") : this._label(s));
       this._general.addEventListener("value-changed", (ev) => {
         const { rooms, ...general } = ev.detail.value;
         this._config = { ...general, rooms: this._config.rooms };

@@ -18,6 +18,8 @@ var DEFAULTS = {
   palette: "benkl",
   show_icons: true,
   title: "",
+  icon: "mdi:thermometer-water",
+  // shown before the title
   hours: 24,
   shared_scale: false,
   show_names: true,
@@ -152,6 +154,7 @@ var STRINGS = {
     cfg_icon: "Icon (default: area)",
     cfg_color: "Line colour (default: palette)",
     cfg_title: "Title (optional)",
+    cfg_title_icon: "Title icon",
     cfg_hours: "Hours shown",
     cfg_shared_scale: "Same scale for all rooms",
     cfg_show_names: "Show room names",
@@ -188,6 +191,7 @@ var STRINGS = {
     cfg_icon: "Symbol (Standard: Bereich)",
     cfg_color: "Linienfarbe (Standard: Palette)",
     cfg_title: "Titel (optional)",
+    cfg_title_icon: "Titelsymbol",
     cfg_hours: "Angezeigte Stunden",
     cfg_shared_scale: "Gleiche Skala f\xFCr alle R\xE4ume",
     cfg_show_names: "Raumnamen anzeigen",
@@ -224,6 +228,7 @@ var STRINGS = {
     cfg_icon: "Ic\xF4ne (par d\xE9faut : zone)",
     cfg_color: "Couleur de ligne (par d\xE9faut : palette)",
     cfg_title: "Titre (facultatif)",
+    cfg_title_icon: "Ic\xF4ne du titre",
     cfg_hours: "Heures affich\xE9es",
     cfg_shared_scale: "M\xEAme \xE9chelle pour toutes les pi\xE8ces",
     cfg_show_names: "Afficher le nom des pi\xE8ces",
@@ -813,7 +818,7 @@ ha-card {
 `;
 
 // src/card.js
-var VERSION = "1.4.0";
+var VERSION = "1.5.0";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
@@ -945,7 +950,7 @@ var HygrometerCard = class extends HTMLElement {
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
-    const top = c.title ? `<div class="bk-head"><div class="bk-title">${esc(c.title)}</div></div>` : "";
+    const top = c.title ? `<div class="bk-head">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ""}<div class="bk-title">${esc(c.title)}</div></div>` : "";
     const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
       <ha-card class="${combined ? "combined" : "rows"}">
@@ -1261,7 +1266,14 @@ var HygrometerCardEditor = class extends HTMLElement {
           }
         }
       ] : [],
-      { name: "title", selector: { text: {} } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "title", selector: { text: {} } },
+          { name: "icon", selector: { icon: { placeholder: "mdi:thermometer-water" } } }
+        ]
+      },
       {
         type: "grid",
         name: "",
@@ -1315,7 +1327,7 @@ var HygrometerCardEditor = class extends HTMLElement {
       const style = document.createElement("style");
       style.textContent = EDITOR_CSS;
       this._general = document.createElement("ha-form");
-      this._general.computeLabel = this._label;
+      this._general.computeLabel = (s) => s.name === "icon" ? t(this._hass, "cfg_title_icon") : this._label(s);
       this._general.addEventListener("value-changed", (ev) => {
         const { rooms: rooms2, ...general2 } = ev.detail.value;
         this._config = { ...general2, rooms: this._config.rooms };

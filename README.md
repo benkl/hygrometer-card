@@ -95,6 +95,7 @@ rooms:
 | `layout` | `rows` | `rows`: one row per room with its own sparklines. `combined`: one chart per metric with every room as a line, plus a legend. |
 | `rooms` | | List of rooms. Each has `temperature` and/or `humidity` (sensor entities) and optionally `name`, `icon` and `color` (line colour in the combined chart). |
 | `title` | none | Heading above the rows. |
+| `icon` | `mdi:thermometer-water` | Icon before the title, like the other benkl cards. Set `icon: ""` for none. |
 | `hours` | `24` | Hours of history in the sparklines (1–168). |
 | `shared_scale` | `false` | Rows layout: use one vertical scale per metric for all rooms. The combined chart always shares its scale. |
 | `show_names` | `true` | Rows layout: show the name column. |

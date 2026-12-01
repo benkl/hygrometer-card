@@ -15,7 +15,7 @@ import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;
@@ -173,7 +173,9 @@ export class HygrometerCard extends HTMLElement {
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
     // the shared benkl header (24 px, 12 px above the content)
-    const top = c.title ? `<div class="bk-head"><div class="bk-title">${esc(c.title)}</div></div>` : "";
+    const top = c.title
+      ? `<div class="bk-head">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ""}<div class="bk-title">${esc(c.title)}</div></div>`
+      : "";
     const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
       <ha-card class="${combined ? "combined" : "rows"}">

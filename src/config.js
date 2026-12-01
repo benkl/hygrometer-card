@@ -22,6 +22,7 @@ export const DEFAULTS = {
   palette: "benkl",
   show_icons: true,
   title: "",
+  icon: "mdi:thermometer-water", // shown before the title
   hours: 24,
   shared_scale: false,
   show_names: true,
