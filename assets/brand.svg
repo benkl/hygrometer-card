@@ -15,7 +15,4 @@
     <rect x="120" y="102" width="9" height="5" rx="2.5"/>
     <rect x="120" y="120" width="9" height="5" rx="2.5"/>
   </g>
-  <g fill="#99f6e4">
-    <circle cx="214" cy="52" r="9"/><circle cx="228" cy="86" r="6"/><circle cx="196" cy="30" r="5"/>
-  </g>
 </svg>
