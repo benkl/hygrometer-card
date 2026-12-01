@@ -11,13 +11,6 @@ ha-card {
   container-type: inline-size;
   /* no overflow: hidden here: themes draw rim lights on the card border (::after at inset -1px) */
 }
-.title {
-  padding: 0 0 var(--bk-space-2);
-  font-size: var(--bk-text-body);
-  font-weight: var(--bk-weight-medium);
-  line-height: var(--bk-leading-tight);
-  color: var(--primary-text-color);
-}
 .empty {
   padding: var(--bk-space-2) 0;
   font-size: var(--bk-text-body);
@@ -124,6 +117,9 @@ ha-card {
   color: var(--primary-text-color);
   white-space: nowrap;
 }
+.value b {
+  font-weight: inherit;
+}
 .value small {
   margin-left: 2px;
   font-size: var(--bk-text-small);
@@ -180,16 +176,6 @@ ha-card {
 }
 
 /* combined layout --------------------------------------------------------- */
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--bk-space-3);
-  min-height: 6px;
-}
-.top .title:empty {
-  padding: 0;
-}
 .range.time {
   color: var(--primary-text-color);
 }
@@ -209,12 +195,6 @@ ha-card {
   color: var(--secondary-text-color);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.chart-label {
-  font-size: var(--bk-text-micro);
-  font-weight: var(--bk-weight-medium);
-  letter-spacing: var(--bk-tracking-label);
-  text-transform: uppercase;
 }
 .plot {
   display: block;
@@ -280,7 +260,7 @@ ha-card {
 }
 .item .name {
   font-size: var(--bk-text-body);
-  font-weight: var(--bk-weight-regular);
+  font-weight: var(--bk-weight-medium);
 }
 .item.on .name {
   font-weight: var(--bk-weight-strong);

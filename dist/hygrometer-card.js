@@ -421,8 +421,8 @@ var BENKL_CSS = `
   --bk-space-6: 24px;
   --bk-inset-x: 16px;          /* card padding, left and right */
   --bk-inset-y: 12px;          /* card padding, top and bottom */
-  --bk-inset-dense-x: 12px;    /* compact layouts */
-  --bk-inset-dense-y: 8px;
+  --bk-inset-dense-x: 16px;    /* compact layouts: same side edge as every card */
+  --bk-inset-dense-y: 8px;     /* compact layouts: tighter top and bottom only */
   --bk-section: 12px;          /* between sections; a hairline may sit in it */
 
   /* Shape and size. */
@@ -466,13 +466,17 @@ var BENKL_CSS = `
 }
 
 ha-card {
+  line-height: var(--bk-leading-tight);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Shared parts. Each card uses the ones it needs. */
-.bk-head { display: flex; align-items: center; gap: var(--bk-space-2); min-height: 24px; }
+.bk-head { display: flex; align-items: center; gap: var(--bk-space-2); min-height: 24px; margin-bottom: var(--bk-space-3); }
+/* 32 px buttons sit in the 24 px header without growing it; the last one lines its glyph up with the inset */
+.bk-head .bk-icon-btn { margin: -4px 0; }
+.bk-head .bk-icon-btn:last-child { margin-right: -8px; }
 .bk-head ha-icon { --mdc-icon-size: var(--bk-icon); color: var(--secondary-text-color); flex: none; }
 .bk-title { flex: 1; min-width: 0; font-size: var(--bk-text-body); font-weight: var(--bk-weight-medium);
   line-height: var(--bk-leading-tight); color: var(--primary-text-color);
@@ -505,13 +509,6 @@ ha-card {
   padding: var(--bk-inset-y) var(--bk-inset-x);
   container-type: inline-size;
   /* no overflow: hidden here: themes draw rim lights on the card border (::after at inset -1px) */
-}
-.title {
-  padding: 0 0 var(--bk-space-2);
-  font-size: var(--bk-text-body);
-  font-weight: var(--bk-weight-medium);
-  line-height: var(--bk-leading-tight);
-  color: var(--primary-text-color);
 }
 .empty {
   padding: var(--bk-space-2) 0;
@@ -619,6 +616,9 @@ ha-card {
   color: var(--primary-text-color);
   white-space: nowrap;
 }
+.value b {
+  font-weight: inherit;
+}
 .value small {
   margin-left: 2px;
   font-size: var(--bk-text-small);
@@ -675,16 +675,6 @@ ha-card {
 }
 
 /* combined layout --------------------------------------------------------- */
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--bk-space-3);
-  min-height: 6px;
-}
-.top .title:empty {
-  padding: 0;
-}
 .range.time {
   color: var(--primary-text-color);
 }
@@ -704,12 +694,6 @@ ha-card {
   color: var(--secondary-text-color);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.chart-label {
-  font-size: var(--bk-text-micro);
-  font-weight: var(--bk-weight-medium);
-  letter-spacing: var(--bk-tracking-label);
-  text-transform: uppercase;
 }
 .plot {
   display: block;
@@ -775,7 +759,7 @@ ha-card {
 }
 .item .name {
   font-size: var(--bk-text-body);
-  font-weight: var(--bk-weight-regular);
+  font-weight: var(--bk-weight-medium);
 }
 .item.on .name {
   font-weight: var(--bk-weight-strong);
@@ -829,7 +813,7 @@ ha-card {
 `;
 
 // src/card.js
-var VERSION = "1.3.2";
+var VERSION = "1.4.0";
 var SPARK_HEIGHT = 26;
 var PLOT_HEIGHT = 56;
 var REFETCH_MS = 15 * 60 * 1e3;
@@ -961,7 +945,7 @@ var HygrometerCard = class extends HTMLElement {
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
-    const top = combined ? `<div class="top"><span class="title">${esc(c.title)}</span></div>` : c.title ? `<div class="title">${esc(c.title)}</div>` : "";
+    const top = c.title ? `<div class="bk-head"><div class="bk-title">${esc(c.title)}</div></div>` : "";
     const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
       <ha-card class="${combined ? "combined" : "rows"}">
@@ -1089,7 +1073,7 @@ var HygrometerCard = class extends HTMLElement {
     const metrics = METRICS.filter((m) => c.rooms.some((r) => r[m]));
     const charts = metrics.map(
       (m) => `<div class="chart ${m}" data-metric="${m}">
-          <div class="chart-head"><span class="chart-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
+          <div class="chart-head"><span class="chart-label bk-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
           <svg class="plot" height="${PLOT_HEIGHT}" aria-hidden="true">
             ${c.rooms.map(
         (r, i) => r[m] ? `<g class="series" data-room="${i}" style="--c:${esc(roomColor(c.palette, m, i, n, r.color))}"><path class="area"></path><path class="line"></path><circle class="dot" r="3"></circle></g>` : ""

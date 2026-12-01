@@ -15,7 +15,7 @@ import { formatNumber, formatTime, t } from "./i18n.js";
 import { bucket, extent, mergeExtents, sparkPaths, toPoints } from "./spark.js";
 import { styles } from "./styles.js";
 
-export const VERSION = "1.3.2";
+export const VERSION = "1.4.0";
 
 const SPARK_HEIGHT = 26;
 const PLOT_HEIGHT = 56;
@@ -172,11 +172,8 @@ export class HygrometerCard extends HTMLElement {
     this.style.setProperty("--hg-temperature", colorValue(c.temperature_color, "var(--bk-warm)"));
     this.style.setProperty("--hg-humidity", colorValue(c.humidity_color, "var(--bk-water)"));
     const combined = c.layout === "combined";
-    const top = combined
-      ? `<div class="top"><span class="title">${esc(c.title)}</span></div>`
-      : c.title
-        ? `<div class="title">${esc(c.title)}</div>`
-        : "";
+    // the shared benkl header (24 px, 12 px above the content)
+    const top = c.title ? `<div class="bk-head"><div class="bk-title">${esc(c.title)}</div></div>` : "";
     const body = combined ? this._combinedHtml(c) : rows;
     this.shadowRoot.innerHTML = `<style>${styles}</style>
       <ha-card class="${combined ? "combined" : "rows"}">
@@ -320,7 +317,7 @@ export class HygrometerCard extends HTMLElement {
     const charts = metrics
       .map(
         (m) => `<div class="chart ${m}" data-metric="${m}">
-          <div class="chart-head"><span class="chart-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
+          <div class="chart-head"><span class="chart-label bk-label">${esc(t(this._hass, m))}</span><span class="range"></span></div>
           <svg class="plot" height="${PLOT_HEIGHT}" aria-hidden="true">
             ${c.rooms
               .map((r, i) =>

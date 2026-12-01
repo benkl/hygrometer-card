@@ -1,6 +1,6 @@
 {
   "name": "hygrometer-card",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Compact temperature and humidity sparkline card for Home Assistant",
   "type": "module",
   "license": "MIT",

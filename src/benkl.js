@@ -30,8 +30,8 @@ const BENKL_CSS = `
   --bk-space-6: 24px;
   --bk-inset-x: 16px;          /* card padding, left and right */
   --bk-inset-y: 12px;          /* card padding, top and bottom */
-  --bk-inset-dense-x: 12px;    /* compact layouts */
-  --bk-inset-dense-y: 8px;
+  --bk-inset-dense-x: 16px;    /* compact layouts: same side edge as every card */
+  --bk-inset-dense-y: 8px;     /* compact layouts: tighter top and bottom only */
   --bk-section: 12px;          /* between sections; a hairline may sit in it */
 
   /* Shape and size. */
@@ -75,13 +75,17 @@ const BENKL_CSS = `
 }
 
 ha-card {
+  line-height: var(--bk-leading-tight);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Shared parts. Each card uses the ones it needs. */
-.bk-head { display: flex; align-items: center; gap: var(--bk-space-2); min-height: 24px; }
+.bk-head { display: flex; align-items: center; gap: var(--bk-space-2); min-height: 24px; margin-bottom: var(--bk-space-3); }
+/* 32 px buttons sit in the 24 px header without growing it; the last one lines its glyph up with the inset */
+.bk-head .bk-icon-btn { margin: -4px 0; }
+.bk-head .bk-icon-btn:last-child { margin-right: -8px; }
 .bk-head ha-icon { --mdc-icon-size: var(--bk-icon); color: var(--secondary-text-color); flex: none; }
 .bk-title { flex: 1; min-width: 0; font-size: var(--bk-text-body); font-weight: var(--bk-weight-medium);
   line-height: var(--bk-leading-tight); color: var(--primary-text-color);
